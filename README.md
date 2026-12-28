@@ -2,6 +2,8 @@
 
 [Fly over New York City](https://shishir-dey.github.io/skyline-cruise/)
 
+On desktop, press **F** or click the fullscreen icon beside the sound button to toggle fullscreen before or during flight. Press **Esc** to exit.
+
 Press **Fly** for nonstop free flight. Use **A/D** or **←/→** to turn, **W/S** or **↑/↓** to climb and dive, and hold **Shift** to boost. On touchscreens, drag the left stick and hold the right button to boost. Rings are optional and earn 100 points each. The plane recovers after collisions and turns back at the edges.
 
 ## Run locally

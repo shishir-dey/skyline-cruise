@@ -6,7 +6,7 @@ import * as T from 'three/webgpu'
 import { Flight } from './flight'
 import { makePlane } from './plane'
 import { atmosphere, lens } from './atmosphere'
-import { controls, sound } from './input'
+import { controls, fullscreen, sound } from './input'
 
 const fly = document.querySelector<HTMLButtonElement>('#fly')!
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!
@@ -15,6 +15,7 @@ const notice = document.querySelector<HTMLElement>('#notice')!
 const mix = T.MathUtils.lerp
 
 async function start() {
+  fullscreen()
   const renderer = new T.WebGPURenderer({
     canvas,
     alpha: false,

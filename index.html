@@ -74,27 +74,44 @@
         </button>
       </div>
     </div>
-    <button id="sound" aria-label="Mute sound" aria-pressed="false">
-      <svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true">
-        <path d="M2 11q0-2 2-2h4l7-6q2-1 2 1v22q0 2-2 1l-7-6H4q-2 0-2-2Z" />
-        <path
-          class="on"
-          d="M21 10q4 5 0 10m3-14q8 9 0 18"
+    <div class="game-tools">
+      <button id="fullscreen" aria-label="Enter fullscreen" aria-keyshortcuts="F" hidden>
+        <svg
+          viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
+          stroke-width="2.8"
           stroke-linecap="round"
-          stroke-width="2.7"
-        />
-        <path
-          class="off"
-          d="m21 11 7 8m0-8-7 8"
-          fill="none"
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-width="2.7"
-        />
-      </svg>
-    </button>
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" />
+          <path class="shrink" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" />
+        </svg>
+      </button>
+      <button id="sound" aria-label="Mute sound" aria-pressed="false">
+        <svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true">
+          <path d="M2 11q0-2 2-2h4l7-6q2-1 2 1v22q0 2-2 1l-7-6H4q-2 0-2-2Z" />
+          <path
+            class="on"
+            d="M21 10q4 5 0 10m3-14q8 9 0 18"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-width="2.7"
+          />
+          <path
+            class="off"
+            d="m21 11 7 8m0-8-7 8"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-width="2.7"
+          />
+        </svg>
+      </button>
+    </div>
+    <div id="fullscreen-error" role="status"></div>
     <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
       >© OpenStreetMap contributors</a
     >

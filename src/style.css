@@ -253,10 +253,14 @@ kbd {
   box-shadow: 0 0.14em 0 #b6c6c9;
   transform: translateY(-0.05em);
 }
-#sound {
+.game-tools {
   position: absolute;
   top: var(--pad);
   right: max(var(--pad), env(safe-area-inset-right));
+  display: flex;
+  gap: 12px;
+}
+.game-tools button:not([hidden]) {
   display: grid;
   place-items: center;
   width: 49px;
@@ -267,11 +271,28 @@ kbd {
   box-shadow: 0 3px var(--ink);
   transition: transform 0.18s;
 }
-#sound svg {
+.game-tools svg {
   width: 56%;
 }
-#sound:hover {
+.game-tools button:hover {
   transform: scale(1.06);
+}
+#fullscreen .shrink,
+:fullscreen #fullscreen .expand,
+#fullscreen-error:empty {
+  display: none;
+}
+:fullscreen #fullscreen .shrink {
+  display: block;
+}
+#fullscreen-error {
+  position: fixed;
+  top: calc(var(--pad) + 62px);
+  right: var(--pad);
+  padding: 0.6em 1em;
+  border-radius: 1em;
+  background: var(--ink);
+  color: white;
 }
 #sound .off,
 #sound[aria-pressed='true'] .on {
@@ -450,7 +471,7 @@ kbd {
   :root {
     --pad: max(15px, env(safe-area-inset-top));
   }
-  #sound {
+  .game-tools button:not([hidden]) {
     width: 41px;
     border-width: 2px;
     box-shadow: 0 2px var(--ink);

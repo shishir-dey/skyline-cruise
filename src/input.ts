@@ -1,4 +1,48 @@
 import type { Controls } from './flight'
+
+export function fullscreen() {
+  const button = document.querySelector<HTMLButtonElement>('#fullscreen')!
+  const message = document.querySelector<HTMLElement>('#fullscreen-error')!
+  const desktop = matchMedia('(any-pointer: fine)')
+  let timeout: number
+
+  function sync() {
+    const active = !!document.fullscreenElement
+    const label = active ? 'Exit fullscreen' : 'Enter fullscreen'
+    button.hidden = !active && (!desktop.matches || !document.fullscreenEnabled)
+    button.setAttribute('aria-label', label)
+    button.title = label + ' (F)'
+    message.textContent = ''
+  }
+
+  async function toggle() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      sync()
+      message.textContent = 'Fullscreen is unavailable in this window.'
+      clearTimeout(timeout)
+      timeout = window.setTimeout(() => (message.textContent = ''), 3500)
+    }
+  }
+
+  sync()
+  desktop.addEventListener('change', sync)
+  document.addEventListener('fullscreenchange', sync)
+  button.addEventListener('click', toggle)
+  addEventListener('keydown', (e) => {
+    if (button.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'Escape' && document.fullscreenElement) {
+      void toggle()
+      return
+    }
+    if (e.key.toLowerCase() !== 'f') return
+    e.preventDefault()
+    void toggle()
+  })
+}
+
 export function controls() {
   const keys = new Set<string>()
   const pad = document.querySelector<HTMLElement>('#stick')!
