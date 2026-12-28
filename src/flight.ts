@@ -6,10 +6,10 @@ export const ease = (value: number, goal: number, rate: number, dt: number) =>
 const clamp = (v: number, lo = -1, hi = 1) => Math.min(hi, Math.max(lo, v))
 
 export class Flight {
-  x = -820
-  z = 6690
-  y = 156
-  yaw = 0.45
+  x = 1130
+  z = 6440
+  y = 216
+  yaw = -0.69
   pitch = 0
   roll = 0
   cameraYaw = this.yaw
@@ -21,7 +21,7 @@ export class Flight {
   private steering = 0
   private lift = 0
   private escape = 0
-  private home = 0
+  private returnTime = 0
 
   step(dt: number, input: Controls, terrain: Terrain) {
     this.boost = ease(this.boost, +input.boost, 3.5, dt)
@@ -31,13 +31,12 @@ export class Flight {
     const dx = this.x - clamp(this.x, -3600, 3600)
     const dz = this.z - clamp(this.z, -15450, 8750)
     const edge = Math.hypot(dx, dz)
-    if (edge && !this.returning) {
-      this.home = Math.atan2(-dx, dz)
-      this.returning = true
-    } else if (!edge) this.returning = false
-    const diff = this.home - this.yaw
+    this.returning = edge > 0
+    this.returnTime = edge ? this.returnTime + dt : 0
+    const home = Math.atan2(clamp(this.x, -3100, 3100) - this.x, this.z - clamp(this.z, -14950, 8250))
+    const diff = home - this.yaw
     const inward = clamp(Math.atan2(Math.sin(diff), Math.cos(diff)) * 1.65)
-    const weight = this.returning ? clamp(edge / 105, 0, 1) : 0
+    const weight = clamp(Math.max(edge / 105, this.returnTime / 2), 0, 1)
     const turn = input.turn * (1 - weight) + weight * inward
     this.steering = ease(this.steering, turn, 6.8, dt)
     this.yaw += this.steering * (1.03 - this.boost * 0.17) * dt

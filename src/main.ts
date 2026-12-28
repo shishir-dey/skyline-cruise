@@ -1,56 +1,160 @@
+import './style.css'
+import { rings } from './rings'
+import { addBoats } from './boats'
+import { city } from './city'
 import * as T from 'three/webgpu'
 import { Flight } from './flight'
-const renderer = new T.WebGPURenderer({antialias:true})
-document.body.append(renderer.domElement)
-await renderer.init()
-const camera = new T.PerspectiveCamera(58,innerWidth/innerHeight,0.4,6000)
-renderer.setSize(innerWidth,innerHeight)
-const scene = new T.Scene()
-scene.background = new T.Color('#8dd7ff')
-scene.fog = new T.FogExp2('#fff0d9',0.00085)
-const sunlight = new T.DirectionalLight(0xfff1cf,2.2)
-sunlight.position.set(1,2,1)
-scene.add(sunlight,new T.HemisphereLight(0xffffff,0x88cfff,1.6))
-const model = new T.Group()
-const add = (g:T.Group|T.Scene,w:number,h:number,d:number,x:number,y:number,z:number,color:number) => {
-  const mesh = new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}))
-  mesh.position.set(x,y,z); g.add(mesh)
+import { makePlane } from './plane'
+import { atmosphere, lens } from './atmosphere'
+import { controls, sound } from './input'
+
+const fly = document.querySelector<HTMLButtonElement>('#fly')!
+const canvas = document.querySelector<HTMLCanvasElement>('#world')!
+const speed = document.querySelector<HTMLElement>('#speed')!
+const notice = document.querySelector<HTMLElement>('#notice')!
+const mix = T.MathUtils.lerp
+
+async function start() {
+  const renderer = new T.WebGPURenderer({
+    canvas,
+    alpha: false,
+    antialias: false,
+    powerPreference: 'high-performance',
+  })
+  await renderer.init()
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(48, 1, 0.85, 26000)
+  const reflection = new T.Scene()
+  const mirror = new T.RenderTarget(512, 320)
+  const sky = atmosphere(scene, mirror.texture)
+  const plane = makePlane()
+  scene.add(plane.model)
+  const game = new Flight()
+  const read = controls(),
+    fx = sound()
+  const { terrain, update } = await city(scene, reflection, game)
+  addBoats(scene)
+  const gates = rings(scene, game, terrain, fx.ping)
+  const pipeline = lens(renderer, scene, camera)
+  let portrait = false
+  let quality = 1
+  let measuredFrames = 0,
+    measuredTime = 0
+  function resize() {
+    camera.aspect = innerWidth / innerHeight
+    portrait = camera.aspect <= 1
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, 2, Math.sqrt(2200000 / (innerWidth * innerHeight))) * quality,
+    )
+    renderer.setSize(innerWidth, innerHeight, false)
+  }
+  resize()
+  addEventListener('resize', resize)
+  const startPosition = new T.Vector3(game.x, game.y, game.z)
+
+  let time = 0,
+    elapsed = 0,
+    playing = false
+  fly.onclick = () => {
+    if (playing) return
+    playing = true
+    document.body.classList.add('playing')
+    fly.disabled = true
+    fx.start()
+  }
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Enter' && document.activeElement === document.body) fly.click()
+  })
+
+  const orbit = new T.Euler(0, 0, 0, 'YXZ')
+  const destination = new T.Vector3()
+  const showroom = new T.Vector3()
+  let then = performance.now()
+  function frame() {
+    const now = performance.now(),
+      dt = Math.min(0.08, (now - then) * 0.001)
+    then = now
+    time += dt
+    // Reconsider the pixel budget only after sustained slow frames. Ignore
+    // shader warm-up, tab switches and individual tile uploads.
+    if (time > 2 && !document.hidden && quality > 0.66) {
+      measuredFrames++
+      measuredTime += dt
+      if (measuredFrames >= 120) {
+        if (measuredTime / measuredFrames > 0.021) {
+          quality *= 0.8
+          resize()
+        }
+        measuredFrames = measuredTime = 0
+      }
+    }
+    if (playing) {
+      elapsed += dt
+      const input = read()
+      const steps = Math.ceil(dt * 120)
+      for (let i = 0; i < steps; i++) game.step(dt / steps, input, terrain)
+      speed.textContent = Math.round(game.speed * 2.237).toString()
+      notice.textContent = game.returning ? 'Turning back' : game.recovery > 0 ? 'Back in the air!' : ''
+      gates(elapsed)
+      fx.update(game.boost, game.pitch, time)
+    }
+    const { x, y, z, yaw, pitch, roll, cameraYaw, cameraPitch, boost } = game
+    update(x, z)
+    const t = T.MathUtils.smootherstep(elapsed, 0, 1.26)
+    const sway = Math.sin(time * 1.4)
+    const aspect = camera.aspect
+    const heading = portrait ? -0.414 : -0.565
+    const initialFov = portrait ? 62 : Math.min(58, Math.max(26, 77 / aspect))
+    const flightFov = 58 + Math.max(0, 1 - aspect) * 29 + boost * 13
+    camera.fov = mix(initialFov, flightFov, t)
+    camera.updateProjectionMatrix()
+    const vf = 2 * Math.tan(T.MathUtils.degToRad(initialFov / 2))
+    const range = 10 / ((portrait ? Math.min(0.78, 0.44 / aspect) : 0.398) * vf * aspect)
+    const aim = portrait ? -0.145 : -0.038
+    const offsetX = portrait ? 0 : 0.206
+    showroom.set(offsetX * range * vf * aspect, (portrait ? -0.124 : 0.005) * range * vf, -range)
+    showroom.applyEuler(orbit.set(aim, -heading, 0)).add(startPosition)
+    destination.set(x, y, z)
+    plane.model.position.copy(showroom).lerp(destination, t)
+    plane.model.position.y += 0.118 * sway
+    plane.model.rotation.set(
+      mix(0.238 + 0.021 * sway, pitch, t),
+      -mix(heading + (portrait ? 1.02 : 1.256), yaw, t),
+      mix(-0.405 + 0.046 * Math.cos(time * 1.27), roll, t),
+      'YXZ',
+    )
+    plane.update(dt, time, boost)
+    const distance = 27 * Math.max(1, 0.74 / aspect)
+    const cameraTilt = cameraPitch * 0.84
+    camera.position
+      .set(0, distance * 0.266, distance)
+      .applyEuler(orbit.set(cameraTilt, -cameraYaw, 0))
+      .add(destination)
+    camera.position.lerp(startPosition, 1 - t)
+    camera.rotation.set(mix(aim, cameraTilt - 0.11, t), -mix(heading, cameraYaw, t), roll * 0.1 * t, 'YXZ')
+    // On pull-up, keep the camera above the ground and the tail in frame.
+    if (t === 1 && camera.position.y < 5) {
+      camera.position.y = 5
+      const behind = Math.hypot(camera.position.x - x, camera.position.z - z)
+      camera.rotation.x = Math.atan2(y - 5, behind) + 0.15
+    }
+    sky(camera)
+    renderer.setRenderTarget(mirror)
+    renderer.setClearColor(0, 0)
+    renderer.render(reflection, camera)
+    renderer.setRenderTarget(null)
+    pipeline.render()
+  }
+  frame()
+  await renderer.setAnimationLoop(frame)
+  fly.querySelector('span')!.textContent = 'Fly'
+  document.body.classList.add('ready')
+  fly.disabled = false
 }
-add(model,1.6,1.6,8,0,0,0,0xed2626)
-add(model,12,0.45,2,0,0,-0.55,0xfa3131)
-add(model,5,0.5,1,0,0,3,0xfc2222)
-add(model,.4,2,1,0,.7,3,0xf32322)
-scene.add(model)
-add(scene,40000,1,40000,0,-.5,0,0x1481b2)
-const blocks:{x:number,y?:number,z:number,h:number}[] = []
-for(let i=-9;i<10;i++) for(let j=-11;j<=10;j++){
-  const x = -820+85*i,z=6340+85*j,h=25+(Math.cos(i*j+i*3+j)+1)*80
-  blocks.push({x,z,h})
-  add(scene,50,h,50,x,h/2,z,0xf4bf7b)
-}
-function terrain(x:number,z:number,r:number) {
- return blocks.find(b=>Math.abs(b.x-x)<25+r && Math.abs(b.z-z)<25+r)?.h ?? 0
-}
-const keys=new Set<string>()
-onkeydown=e=>keys.add(e.code)
-onkeyup=e=>keys.delete(e.code)
-onblur=()=>keys.clear()
-let playing=false
-document.querySelector('button')!.onclick=e=>{ (e.target as HTMLElement).hidden=true; playing=true }
-const flight=new Flight()
-const down=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
-let now=performance.now()
-renderer.setAnimationLoop(()=>{
-  const t=performance.now(), dt=Math.min(0.08,(t-now)/1000)
-  now=t
-  if(playing) flight.step(dt,{turn:down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'),climb:down('ArrowUp','KeyW')-down('ArrowDown','KeyS'),boost:!!down('ShiftLeft','ShiftRight')},terrain)
-  const {x,y,z,yaw,pitch,roll,cameraYaw,cameraPitch,boost}=flight
-  model.position.set(x,y,z)
-  model.rotation.set(pitch,-yaw,roll,'YXZ')
-  camera.position.set(0,6.8,27).applyEuler(new T.Euler(cameraPitch*.84,-cameraYaw,0,'YXZ')).add(model.position)
-  camera.rotation.set(cameraPitch*.84-.105,-cameraYaw,roll*.1,'YXZ')
-  camera.fov = 58+boost*13
-  camera.updateProjectionMatrix()
-  renderer.render(scene,camera)
-  document.title=JSON.stringify({x,y,z,roll,pitch,boost,yaw,speed:flight.speed})
+start().catch((error) => {
+  console.error(error)
+  fly.style.fontSize = '.135em'
+  fly.textContent = 'Reload to retry'
+  fly.disabled = false
+  fly.onclick = () => location.reload()
 })

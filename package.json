@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tiles": "node scripts/tiles.mjs",
+    "predev": "npm run tiles",
+    "prebuild": "npm run tiles",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@fontsource/lilita-one": "^6.0.0",

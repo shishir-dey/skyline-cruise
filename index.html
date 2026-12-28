@@ -1,12 +1,103 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>Skyline Cruise — New York City</title>
-</head>
-<body style="margin:0;overflow:hidden">
-  <button id="fly" style="position:fixed;top:20px;left:20px;padding:15px 40px">Fly</button>
-  <script type="module" src="./src/main.ts"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#7cd7fa" />
+    <meta
+      name="description"
+      content="Take a little red plane for a sunset cruise over New York City. Free flight, no timers."
+    />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <title>Skyline Cruise — New York City</title>
+  </head>
+  <body>
+    <canvas id="world" aria-label="A red racing plane flies above New York Harbor"></canvas>
+    <div id="intro">
+      <div id="brand">
+        <div class="logo">
+          <h1 aria-label="Skyline Cruise">
+            <span data-text="Skyline">Skyline</span><span data-text="Cruise">Cruise</span>
+          </h1>
+          <div class="ribbon">
+            <svg viewBox="0 0 450 66" aria-hidden="true">
+              <path
+                fill="#102e50"
+                d="M3 10H72L83 1H367L378 10H447L429 30L445 50L378 50L366 62H84L72 50H5L21 30Z"
+              />
+              <path
+                fill="#ffd454"
+                d="M16 16H66V22H21ZM26 28H66V33H28ZM22 39H66V44H18ZM434 16H384V22H429ZM424 28H384V33H422ZM428 39H384V44H432Z"
+              />
+              <path fill="#081d38" d="M66 17L84 2V61L66 50ZM384 17L366 2V61L384 50Z" />
+            </svg>
+            <strong>New York City</strong>
+          </div>
+        </div>
+        <button id="fly" disabled>
+          <span>Loading</span>
+          <svg viewBox="0 0 42 32" aria-hidden="true">
+            <path d="M1 2h11l12 14-12 14H1l12-14Z M18 2h11l12 14-12 14H18l12-14Z" />
+          </svg>
+        </button>
+      </div>
+      <div class="instructions">
+        <div class="keyboard">
+          <kbd>A</kbd><kbd>D</kbd><span>Turn</span><b></b><kbd>W</kbd><kbd>S</kbd><span>Climb / Dive</span
+          ><b></b><kbd>Shift</kbd><span>Boost</span>
+        </div>
+        <div class="mobile-tip">Drag to steer <b></b> Hold to boost</div>
+      </div>
+    </div>
+    <div id="hud">
+      <div class="readouts">
+        <div class="speed">
+          <svg viewBox="0 0 32 28">
+            <path d="M4 24a14 14 0 1 1 24 0H4Z" fill="none" stroke="currentColor" stroke-width="3" />
+            <path d="m13 16 11-8-7 12a3 3 0 1 1-4-4Z" fill="currentColor" /></svg
+          ><span id="speed">130</span><small>mph</small>
+        </div>
+        <div class="score"><i></i><span id="score">0</span></div>
+      </div>
+      <div id="reward">+100</div>
+      <div id="notice"></div>
+      <div class="touch">
+        <div id="stick"><div></div></div>
+        <button id="boost" aria-label="Boost">
+          <svg viewBox="0 0 32 32">
+            <path d="M1 17 16 2l15 15v10L16 12 1 27z" />
+            <path d="m6 27 10-10 10 10v6L16 23 6 33z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <button id="sound" aria-label="Mute sound" aria-pressed="false">
+      <svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true">
+        <path d="M2 11q0-2 2-2h4l7-6q2-1 2 1v22q0 2-2 1l-7-6H4q-2 0-2-2Z" />
+        <path
+          class="on"
+          d="M21 10q4 5 0 10m3-14q8 9 0 18"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-width="2.7"
+        />
+        <path
+          class="off"
+          d="m21 11 7 8m0-8-7 8"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-width="2.7"
+        />
+      </svg>
+    </button>
+    <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+      >© OpenStreetMap contributors</a
+    >
+    <script type="module" src="./src/main.ts"></script>
+  </body>
 </html>
