@@ -12,7 +12,9 @@ On desktop, press **F** or click the fullscreen icon to toggle fullscreen. **Esc
 
 Take off from New York City, Havana in Cuba, Bolivia’s Salar de Uyuni salt flats, Étretat in Normandy, Aït Benhaddou in Morocco, Istanbul, Namibia’s Sossusvlei dunes, Udupi in Karnataka, Chongqing in China, Russia’s Kamchatka Peninsula, or Antarctica. Look for rings inside the chalk arch in Normandy and the ice arch in Antarctica.
 
-The sky follows your device's local clock. It fades from predawn to sunrise around 6:30 am, daylight, sunset around 6 pm, and a starry night by 8 pm. These times are fixed year-round. The game has no time selector and requests no location access.
+The clock at the top shows local time at the destination, including daylight saving where observed. The Antarctic scene uses Palmer Station. Changing your device’s time zone has no effect. The game uses the current UTC timestamp from the device and needs no location permission, external time service, or manual time setting.
+
+Each preview and flight uses the destination’s coordinates and date to estimate sunlight with [NOAA's solar position equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). Sunrise, sunset, twilight and night lighting change with the seasons. The sun and moon are positioned for the miniature scenery. The clock uses the browser’s [IANA time zone data](https://www.iana.org/time-zones), with compatibility for the [2026 changes in Morocco and Cuba](https://data.iana.org/time-zones/tzdb/NEWS).
 
 For tight passes, allow space for the wings, tail, propeller, and landing gear. Banking reduces the wingspan you need between buildings. You can skim rooftops and fly under bridges as long as the plane clears the visible surfaces.
 

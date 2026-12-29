@@ -20,7 +20,7 @@ import {
   vec4,
 } from 'three/tsl'
 import { paint, random } from './utils'
-import { daylight, keyframes, type Phase } from './daylight'
+import { keyframes, type Phase, type Daylight } from './daylight'
 
 const sunAngle = -0.145
 const sunX = Math.sin(sunAngle),
@@ -110,18 +110,39 @@ const palettes = {
   }
 >
 
-function currentSky(localTime: Date) {
-  const { index, blend, night } = daylight(localTime)
-  const a = palettes[keyframes[index].phase]
-  const b = palettes[keyframes[index + 1].phase]
-  return { index, blend, night, a, b }
+type Palette = (typeof palettes)[Phase]
+function currentSky({ index, blend, evening }: Daylight) {
+  const a = keyframes[index],
+    b = keyframes[index + 1]
+  const dawnA = palettes[a.morning],
+    dawnB = palettes[b.morning]
+  const duskA = palettes[a.evening],
+    duskB = palettes[b.evening]
+  const target = new T.Color(),
+    dusk = new T.Color()
+  // Use the same interpolation as the gradient shader for fog, sea and clouds.
+  function tint(read: (p: Palette) => string, out = new T.Color()) {
+    out.set(read(dawnA)).lerp(target.set(read(dawnB)), blend)
+    dusk.set(read(duskA)).lerp(target.set(read(duskB)), blend)
+    return out.lerp(dusk, evening)
+  }
+  const lerp = T.MathUtils.lerp
+  const elevation = lerp(
+    lerp(dawnA.elevation, dawnB.elevation, blend),
+    lerp(duskA.elevation, duskB.elevation, blend),
+    evening,
+  )
+  return { tint, elevation }
 }
 
 // Match the loading screen to the horizon while the renderer starts.
-export function loadingSky() {
-  const { a, b, blend } = currentSky(new Date())
-  const tint = (from: string, to: string) => new T.Color(from).lerp(new T.Color(to), blend).getStyle()
-  return `linear-gradient(${tint(a.sky[2], b.sky[2])}, ${tint(a.fog, b.fog)} 52%, ${tint(a.shallow, b.shallow)} 65%, ${tint(a.deep, b.deep)})`
+export function loadingSky(sample: Daylight) {
+  const { tint } = currentSky(sample)
+  const top = tint((p) => p.sky[2]).getStyle(),
+    haze = tint((p) => p.fog).getStyle()
+  const water = tint((p) => p.shallow).getStyle(),
+    deep = tint((p) => p.deep).getStyle()
+  return `linear-gradient(${top}, ${haze} 52%, ${water} 65%, ${deep})`
 }
 
 // The sky and water read the same clock. Only a few uniforms change during
@@ -129,6 +150,7 @@ export function loadingSky() {
 function lighting() {
   return {
     column: uniform(0),
+    evening: uniform(0),
     night: uniform(0),
     calm: uniform(0),
     elevation: uniform(0),
@@ -225,9 +247,10 @@ function panorama() {
 }
 
 function skyMaterial(light: Lighting) {
-  // One vertical strip per clock keyframe, linearly filtered between columns.
-  const atlas = paint(keyframes.length, 1024, (c) => {
-    keyframes.forEach(({ phase }, i) => {
+  // Morning colors on the left, evening colors on the right.
+  const columns = [...keyframes.map((k) => k.morning), ...keyframes.map((k) => k.evening)]
+  const atlas = paint(columns.length, 1024, (c) => {
+    columns.forEach((phase, i) => {
       const gradient = c.createLinearGradient(0, 0, 0, 960)
       stops.forEach((s, j) => gradient.addColorStop(s, palettes[phase].sky[j]))
       c.fillStyle = gradient
@@ -236,7 +259,11 @@ function skyMaterial(light: Lighting) {
   })
   atlas.generateMipmaps = false
   atlas.minFilter = T.LinearFilter
-  const gradient = texture(atlas, vec2(light.column, uv().y)).rgb
+  const gradient = mix(
+    texture(atlas, vec2(light.column, uv().y)).rgb,
+    texture(atlas, vec2(light.column.add(0.5), uv().y)).rgb,
+    light.evening,
+  )
   const mask = texture(panorama())
   const delta = uv()
     .mul(vec2(4096, 1024))
@@ -346,22 +373,23 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
   env.mapping = T.EquirectangularReflectionMapping
   scene.environment = env
   const target = new T.Color()
-  let lastSecond = -1
   let sea: Water | undefined
-  function update(localTime: Date) {
-    const { index, blend, night, a, b } = currentSky(localTime)
-    state.column.value = (index + blend + 0.5) / keyframes.length
+  function update(sample: Daylight) {
+    const { index, blend, night, evening } = sample
+    const { tint, elevation } = currentSky(sample)
+    state.column.value = (index + blend + 0.5) / (keyframes.length * 2)
+    state.evening.value = evening
     state.night.value = night
-    state.elevation.value = T.MathUtils.lerp(a.elevation, b.elevation, blend)
+    state.elevation.value = elevation
     for (const key of ['cloudTop', 'cloudBase', 'halo', 'shallow', 'deep', 'glint'] as const)
-      state[key].value.set(a[key]).lerp(target.set(b[key]), blend)
+      tint((p) => p[key], state[key].value)
     if (sea) {
-      const tint = (1 - night) * 0.82
-      state.shallow.value.lerp(target.setHex(sea.shallow), tint)
-      state.deep.value.lerp(target.setHex(sea.deep), tint)
+      const strength = (1 - night) * 0.82
+      state.shallow.value.lerp(target.setHex(sea.shallow), strength)
+      state.deep.value.lerp(target.setHex(sea.deep), strength)
     }
-    background.set(a.sky[0]).lerp(target.set(b.sky[0]), blend)
-    fog.color.set(a.fog).lerp(target.set(b.fog), blend)
+    tint((p) => p.sky[0], background)
+    tint((p) => p.fog, fog.color)
     scene.environmentIntensity = 0.52 - night * 0.17
     light.color.set('#fff2d4').lerp(target.set('#c9e4ff'), night)
     light.intensity = 2.1 - night * 0.62
@@ -374,21 +402,14 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
     sea = water
     if (water && water.calm > 0.7) reflection.add(reflectionSky)
     state.calm.value = water?.calm ?? 0
-    lastSecond = -1
   }
   function sync(camera: T.Camera) {
-    // Read wall time, independent of the flight timer or a suspended tab.
-    const second = Math.floor(Date.now() / 1000)
-    if (second !== lastSecond) {
-      update(new Date(second * 1000))
-      lastSecond = second
-    }
     sky.position.copy(camera.position)
     sky.position.y += (11500 * (930 - 512)) / 652
     if (reflectionSky.parent) reflectionSky.position.copy(sky.position).y *= -1
     return state.night.value
   }
-  return { sync, setWater }
+  return { sync, update, setWater }
 }
 
 // A single extra pass shares five samples between the lens blur and highlight glow.

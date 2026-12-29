@@ -327,12 +327,15 @@ kbd {
   pointer-events: none;
 }
 .playing #hud {
-  display: block;
+  display: grid;
+  /* Let a wide score nudge the clock right while keeping the tools clear. */
+  grid-template-columns: minmax(max-content, 1fr) auto 1fr;
+  justify-items: start;
+  align-content: start;
+  column-gap: 14px;
+  padding: var(--pad) max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left));
 }
 .readouts {
-  position: absolute;
-  top: var(--pad);
-  left: max(var(--pad), env(safe-area-inset-left));
   display: flex;
   gap: 12px;
   font:
@@ -340,7 +343,8 @@ kbd {
     sans-serif;
   color: white;
 }
-.readouts > div {
+.readouts > div,
+.destination-clock {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -350,6 +354,25 @@ kbd {
   padding: 0 18px;
   background: #0b2a4ae6;
   box-shadow: 0 2px 0 #ffffff60;
+}
+.destination-clock {
+  color: white;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 1000;
+}
+.destination-clock svg {
+  width: 1.25em;
+  color: #ffdc55;
+}
+#local-time {
+  padding-left: 0.58em;
+  margin-left: 0.25em;
+  border-left: 1px solid #ffffff55;
+  font:
+    400 1.28em/1 'Racing Sans One',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 .speed svg {
   color: #ffdc55;
@@ -385,7 +408,7 @@ kbd {
   text-shadow: 0 2px 3px var(--ink);
 }
 #notice {
-  top: 18%;
+  top: max(18%, calc(var(--pad) + 70px));
 }
 #reward {
   top: 37%;
@@ -467,7 +490,7 @@ kbd {
     margin: 0 0.68em;
   }
 }
-@media (max-width: 740px), (max-height: 500px) {
+@media (max-width: 900px), (max-height: 500px) {
   :root {
     --pad: max(15px, env(safe-area-inset-top));
   }
@@ -483,9 +506,27 @@ kbd {
     font-size: 22px;
     gap: 6px;
   }
-  .readouts > div {
+  .readouts > div,
+  .destination-clock {
     height: 40px;
     padding: 0 13px;
+  }
+  .destination-clock {
+    font-size: 14px;
+  }
+}
+@media (max-width: 720px) {
+  .playing #hud {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+  }
+  .destination-clock {
+    justify-self: center;
+    height: 34px;
+    padding: 0 14px;
+  }
+  #notice {
+    top: max(18%, calc(var(--pad) + 105px));
   }
 }
 @media (max-height: 500px) {
@@ -773,6 +814,18 @@ kbd {
   }
   .readouts > div {
     height: 35px;
+  }
+}
+/* Narrow desktop windows can also have a third toolbar button. */
+@media (max-width: 400px) {
+  .playing:has(#fullscreen:not([hidden])) .readouts {
+    font-size: 16px;
+  }
+  .playing:has(#fullscreen:not([hidden])) .readouts > div {
+    padding: 0 7px;
+  }
+  .playing:has(#fullscreen:not([hidden])) .speed svg {
+    display: none;
   }
 }
 #destinations {

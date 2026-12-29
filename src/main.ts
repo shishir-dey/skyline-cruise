@@ -1,5 +1,6 @@
 import './style.css'
 import { setupMenu } from './menu'
+import { daylight, localTime } from './daylight'
 import { places } from './destinations/catalogue'
 import { createStage } from './destinations/stage'
 import * as T from 'three/webgpu'
@@ -11,10 +12,12 @@ const fly = document.querySelector<HTMLButtonElement>('#fly')!
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!
 const speed = document.querySelector<HTMLElement>('#speed')!
 const notice = document.querySelector<HTMLElement>('#notice')!
+const localClock = document.querySelector<HTMLTimeElement>('#local-time')!
+const locationName = document.querySelector<HTMLElement>('#time-place')!
 const mix = T.MathUtils.lerp
 
 async function start() {
-  document.body.style.background = loadingSky()
+  document.body.style.background = loadingSky(daylight(places[0], Date.now()))
   fullscreen()
   const renderer = new T.WebGPURenderer({
     canvas,
@@ -32,7 +35,10 @@ async function start() {
   const { read, clear } = controls()
   const fx = sound()
   let stage = await createStage(places[0], plane.model, fx.ping)
+  let lastSecond = -1
   function attach() {
+    locationName.textContent = stage.place.title
+    lastSecond = -1
     scene.add(stage.scene)
     sky.setWater(stage.water, stage.reflection)
     stage.reflection.fog = scene.fog
@@ -132,6 +138,19 @@ async function start() {
       camera.position.y = 5
       const behind = Math.hypot(camera.position.x - x, camera.position.z - z)
       camera.rotation.x = Math.atan2(y - 5, behind) + 0.15
+    }
+    // Both displays use one real instant, independent of elapsed flight time.
+    // Refresh on a place change and on the first frame after a suspended tab.
+    const instant = Date.now()
+    const second = Math.floor(instant / 1000)
+    if (second !== lastSecond) {
+      sky.update(daylight(place, instant))
+      const label = localTime(place, instant)
+      if (localClock.textContent !== label) {
+        localClock.textContent = label
+        localClock.dateTime = new Date(instant).toISOString()
+      }
+      lastSecond = second
     }
     illuminate(sky.sync(camera))
     renderer.setRenderTarget(mirror)
