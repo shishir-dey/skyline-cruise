@@ -32,7 +32,15 @@ export function fullscreen() {
   document.addEventListener('fullscreenchange', sync)
   button.addEventListener('click', toggle)
   addEventListener('keydown', (e) => {
-    if (button.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (
+      document.querySelector('dialog[open]') ||
+      button.hidden ||
+      e.repeat ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey
+    )
+      return
     if (e.key === 'Escape' && document.fullscreenElement) {
       void toggle()
       return
@@ -92,11 +100,12 @@ export function controls() {
   boost.onlostpointercapture = () => {
     boosting = false
   }
-  return (): Controls => ({
+  const read = (): Controls => ({
     turn: x || down('ArrowRight', 'KeyD') - down('ArrowLeft', 'KeyA'),
     climb: y || down('ArrowUp', 'KeyW') - down('ArrowDown', 'KeyS'),
     boost: boosting || !!down('ShiftLeft', 'ShiftRight'),
   })
+  return { read, clear }
 }
 
 // Only engine, air and pickup effects. Nothing plays before the pilot presses Fly.
@@ -105,7 +114,7 @@ export function sound() {
   let enabled = true
   let ctx: AudioContext, motor: OscillatorNode, volume: GainNode
   function mute() {
-    if (!ctx) return
+    if (!ctx || ctx.state === 'closed') return
     volume.gain.setTargetAtTime(enabled && !document.hidden ? 0.06 : 0, ctx.currentTime, 0.08)
   }
   button.addEventListener('click', () => {
@@ -139,6 +148,9 @@ export function sound() {
       wind.loop = true
       wind.start()
       mute()
+    },
+    stop() {
+      if (ctx && ctx.state !== 'closed') void ctx.close()
     },
     update(boost: number, pitch: number, time: number) {
       if (ctx) motor.frequency.value = 64 + boost * 31 - pitch * 8 + Math.sin(time * 12) * 1.1

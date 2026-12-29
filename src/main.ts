@@ -1,9 +1,8 @@
 import './style.css'
-import { rings } from './rings'
-import { addBoats } from './boats'
-import { city } from './city'
+import { setupMenu } from './menu'
+import { places } from './destinations/catalogue'
+import { createStage } from './destinations/stage'
 import * as T from 'three/webgpu'
-import { Flight } from './flight'
 import { makePlane } from './plane'
 import { atmosphere, lens, loadingSky } from './atmosphere'
 import { controls, fullscreen, sound } from './input'
@@ -26,17 +25,20 @@ async function start() {
   await renderer.init()
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(48, 1, 0.85, 26000)
-  const reflection = new T.Scene()
   const mirror = new T.RenderTarget(512, 320)
   const sky = atmosphere(scene, mirror.texture)
   const plane = makePlane()
   scene.add(plane.model)
-  const game = new Flight()
-  const read = controls(),
-    fx = sound()
-  const { terrain, update, contact, illuminate } = await city(scene, reflection, game, plane.model)
-  addBoats(scene)
-  const gates = rings(scene, game, terrain, fx.ping)
+  const { read, clear } = controls()
+  const fx = sound()
+  let stage = await createStage(places[0], plane.model, fx.ping)
+  function attach() {
+    scene.add(stage.scene)
+    sky.setWater(stage.water, stage.reflection)
+    stage.reflection.fog = scene.fog
+    stage.reset()
+  }
+  attach()
   const pipeline = lens(renderer, scene, camera)
   let portrait = false
   let quality = 1
@@ -52,27 +54,15 @@ async function start() {
   }
   resize()
   addEventListener('resize', resize)
-  const startPosition = new T.Vector3(game.x, game.y, game.z)
-
   let time = 0,
     elapsed = 0,
     playing = false
-  fly.onclick = () => {
-    if (playing) return
-    playing = true
-    document.body.classList.add('playing')
-    fly.disabled = true
-    fx.start()
-  }
-  addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' && document.activeElement === document.body) fly.click()
-  })
-
   const orbit = new T.Euler(0, 0, 0, 'YXZ')
   const destination = new T.Vector3()
   const showroom = new T.Vector3()
   let then = performance.now()
   function frame() {
+    const { game, gates, contact, update, illuminate, reflection, startPosition, place } = stage
     const now = performance.now(),
       dt = Math.min(0.08, (now - then) * 0.001)
     then = now
@@ -100,7 +90,7 @@ async function start() {
       }
       speed.textContent = Math.round(game.speed * 2.237).toString()
       notice.textContent = game.returning ? 'Turning back' : game.recovery > 0 ? 'Back in the air!' : ''
-      gates(elapsed)
+      gates.update(elapsed)
       fx.update(game.boost, game.pitch, time)
     }
     const { x, y, z, yaw, pitch, roll, cameraYaw, cameraPitch, boost } = game
@@ -108,7 +98,7 @@ async function start() {
     const t = T.MathUtils.smootherstep(elapsed, 0, 1.26)
     const sway = Math.sin(time * 1.4)
     const aspect = camera.aspect
-    const heading = portrait ? -0.414 : -0.565
+    const heading = place.build ? (place.heading ?? 0) : portrait ? -0.414 : -0.565
     const initialFov = portrait ? 62 : Math.min(58, Math.max(26, 77 / aspect))
     const flightFov = 58 + Math.max(0, 1 - aspect) * 29 + boost * 13
     camera.fov = mix(initialFov, flightFov, t)
@@ -143,7 +133,7 @@ async function start() {
       const behind = Math.hypot(camera.position.x - x, camera.position.z - z)
       camera.rotation.x = Math.atan2(y - 5, behind) + 0.15
     }
-    illuminate(sky(camera))
+    illuminate(sky.sync(camera))
     renderer.setRenderTarget(mirror)
     renderer.setClearColor(0, 0)
     renderer.render(reflection, camera)
@@ -152,9 +142,34 @@ async function start() {
   }
   frame()
   await renderer.setAnimationLoop(frame)
-  fly.querySelector('span')!.textContent = 'Fly'
-  document.body.classList.add('ready')
-  fly.disabled = false
+  setupMenu(
+    async (place) => {
+      const next = await createStage(place, plane.model, fx.ping)
+      stage.dispose()
+      stage = next
+      attach()
+      time = elapsed = measuredFrames = measuredTime = 0
+      quality = 1
+      resize()
+      frame()
+    },
+    () => {
+      clear()
+      elapsed = 0
+      then = performance.now()
+      playing = true
+      stage.hoops.visible = true
+      fx.start()
+    },
+    () => {
+      playing = false
+      elapsed = 0
+      clear()
+      fx.stop()
+      stage.reset()
+      notice.textContent = ''
+    },
+  )
 }
 start().catch((error) => {
   console.error(error)

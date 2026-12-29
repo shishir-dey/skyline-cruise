@@ -511,3 +511,295 @@ kbd {
     height: 65px;
   }
 }
+
+/* Destination controls sit between the title and the takeoff button. */
+#brand {
+  top: 45.5%;
+  font-size: min(10.1vw, 15.1vh);
+}
+#location-picker {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  font-size: clamp(16px, 0.185em, 28px);
+  margin-top: 1.28em;
+}
+#location-picker button,
+#close-chooser {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.2em;
+  width: 2.2em;
+  border: 0.14em solid var(--ink);
+  color: var(--ink);
+  background: var(--cream);
+  box-shadow:
+    0 0.13em 0 var(--ink),
+    0 0.2em 0.35em #09294b40;
+  border-radius: 3em;
+  font: inherit;
+  transition:
+    transform 0.14s,
+    background 0.14s;
+}
+#location-picker .carat,
+#location-picker button > svg:not(.pin),
+#close-chooser svg {
+  width: 58%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#location-picker #location {
+  width: 10.25em;
+  gap: 0.44em;
+  color: var(--cream);
+  background: var(--ink);
+  border-color: #fff9e6;
+  font-weight: 1000;
+  letter-spacing: -0.02em;
+  padding: 0 0.68em;
+}
+#location-picker .pin {
+  fill: var(--gold);
+  width: 0.96em;
+}
+#location-picker #location .carat {
+  width: 0.64em;
+  stroke-width: 3;
+}
+#location span {
+  flex: 1;
+  white-space: nowrap;
+}
+#location-picker button:hover,
+#close-chooser:hover {
+  transform: translateY(-0.1em);
+}
+#location-picker button:active,
+#close-chooser:active {
+  transform: translateY(0.08em);
+}
+#fly {
+  margin-top: 0.54em;
+}
+.loading #fly span {
+  font-size: 0.68em;
+}
+.loading #fly svg {
+  width: 0.5em;
+}
+#load-error:not(:empty) {
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: white;
+  margin-top: 12px;
+  font-size: 15px;
+  background: var(--ink);
+}
+#destinations {
+  width: min(900px, 94vw);
+  padding: 0;
+  max-width: none;
+  max-height: min(92dvh, 950px);
+  border: 4px solid var(--ink);
+  box-shadow:
+    0 5px 0 var(--ink),
+    0 12px 35px #0b274e70;
+  border-radius: 26px;
+  color: var(--ink);
+  background: var(--cream);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+#destinations::backdrop {
+  background: #071e41a8;
+  backdrop-filter: blur(6px);
+}
+#destinations header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--cream);
+}
+#destinations h2 {
+  margin: 0;
+  letter-spacing: -0.025em;
+  font:
+    400 clamp(24px, 3.8vw, 36px) / 1.1 'Lilita One',
+    sans-serif;
+}
+#close-chooser {
+  font-size: 17px;
+  background: var(--gold);
+}
+#postcards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  padding: 2px 22px 22px;
+}
+#postcards button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: #fff;
+  font: inherit;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 3px var(--ink);
+  border-radius: 15px;
+  overflow: hidden;
+  transition: transform 0.16s ease;
+  touch-action: pan-y;
+}
+#destinations button:focus-visible {
+  outline: 3px solid #158be2;
+  outline-offset: 2px;
+}
+#postcards img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.1;
+  object-fit: cover;
+  background: #7fc7e3;
+}
+#postcards strong {
+  font:
+    400 clamp(18px, 2.1vw, 24px) / 1.2 'Lilita One',
+    sans-serif;
+  margin: 7px 10px 0;
+}
+#postcards small {
+  font-size: clamp(11px, 1.2vw, 13px);
+  margin: 0 10px 10px;
+  line-height: 1.2;
+}
+#postcards button:hover {
+  transform: translateY(-3px);
+}
+#postcards button[aria-pressed='true'] {
+  background: var(--gold);
+}
+#postcards button[aria-pressed='true']:after {
+  content: '✓';
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  font-size: 18px;
+  font-weight: 1000;
+  background: var(--gold);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  width: 1.4em;
+  text-align: center;
+}
+:root:has(#destinations[open]) {
+  touch-action: pan-y;
+}
+@media (max-width: 760px) {
+  #postcards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 2px 14px 19px;
+  }
+  #destinations header {
+    padding: 12px 14px;
+  }
+}
+@media (max-width: 530px) {
+  #postcards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #destinations {
+    border-radius: 20px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #brand {
+    top: 26%;
+    font-size: min(19vw, 10vh);
+  }
+  #location-picker {
+    margin-top: 1em;
+    font-size: clamp(16px, 0.2em, 22px);
+  }
+  #fly {
+    margin-top: 0.5em;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #brand {
+    top: 43%;
+    font-size: 14.5vh;
+  }
+  #location-picker {
+    margin-top: 0.86em;
+    font-size: clamp(13px, 3.9vh, 17px);
+  }
+  #fly {
+    margin-top: 0.55em;
+    font-size: max(0.39em, 20px);
+  }
+}
+@media (max-width: 420px) {
+  .game-tools {
+    gap: 6px;
+  }
+  .readouts > div {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .readouts {
+    font-size: 20px;
+  }
+}
+@media (max-width: 370px) {
+  .game-tools button:not([hidden]) {
+    width: 35px;
+  }
+  .readouts {
+    font-size: 18px;
+  }
+  .readouts > div {
+    height: 35px;
+  }
+}
+#destinations {
+  scroll-padding-top: 76px;
+}
+.map-credit {
+  display: block;
+  width: fit-content;
+  margin: -4px auto 12px;
+  color: #3d576d;
+  font-size: 11px;
+}
+@media (min-width: 761px) {
+  #postcards {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  #postcards button {
+    grid-column: span 2;
+  }
+  #postcards button:nth-child(9) {
+    grid-column: 2 / span 2;
+  }
+}
+@media (max-width: 530px) {
+  #postcards button:last-child {
+    grid-column: 1/-1;
+    width: calc(50% - 6px);
+    justify-self: center;
+  }
+}

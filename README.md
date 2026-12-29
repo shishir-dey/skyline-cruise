@@ -1,10 +1,16 @@
 # Skyline Cruise
 
-[Fly over New York City](https://shishir-dey.github.io/skyline-cruise/)
+[Play Skyline Cruise](https://shishir-dey.github.io/skyline-cruise/)
 
-On desktop, press **F** or click the fullscreen icon beside the sound button to toggle fullscreen before or during flight. Press **Esc** to exit.
+Select the location name to open the destination gallery, or use the left and right arrows to preview each place. Press **Fly** to take off. The **home button** or **M** ends the flight and returns to the menu with the same location selected. Each flight starts with a fresh score.
 
-Press **Fly** for nonstop free flight. Use **A/D** or **←/→** to turn, **W/S** or **↑/↓** to climb and dive, and hold **Shift** to boost. On touchscreens, drag the left stick and hold the right button to boost. Rings are optional and earn 100 points each. The plane recovers after collisions and turns back at the edges.
+Use **A/D** or **←/→** to turn, **W/S** or **↑/↓** to climb and dive, and hold **Shift** to boost. On touchscreens, drag the left stick and hold the right button to boost. Rings are optional and earn 100 points each. The plane recovers after collisions and turns back at the edges.
+
+On desktop, press **F** or click the fullscreen icon to toggle fullscreen. **Esc** exits fullscreen first. In windowed flight, **Esc** returns to the menu.
+
+## Destinations
+
+Take off from New York City, Havana in Cuba, Bolivia’s Salar de Uyuni salt flats, Étretat in Normandy, Aït Benhaddou in Morocco, Istanbul, Namibia’s Sossusvlei dunes, Udupi in Karnataka, Chongqing in China, Russia’s Kamchatka Peninsula, or Antarctica. Look for rings inside the chalk arch in Normandy and the ice arch in Antarctica.
 
 The sky follows your device's local clock. It fades from predawn to sunrise around 6:30 am, daylight, sunset around 6 pm, and a starry night by 8 pm. These times are fixed year-round. The game has no time selector and requests no location access.
 
@@ -19,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-Run `npm test` for the flight, collision, and daylight tests. Use `npm run build` followed by `npm run preview` to try the static production build. Vite writes relative URLs to `dist/`. Three.js uses WebGPU where available and falls back to WebGL 2.
+Run `npm test` for the flight, destination, collision, and daylight tests. Use `npm run build` followed by `npm run preview` to try the static production build. Vite writes relative URLs to `dist/`. Three.js uses WebGPU where available and falls back to WebGL 2.
 
 ## Enable GitHub Pages
 
@@ -32,5 +38,7 @@ Run `npm test` for the flight, collision, and daylight tests. Use `npm run build
 The build compiles the bundled Manhattan snapshot into 800 m tiles plus a distant skyline. Buildings use tagged heights, floor counts, or a 12 m estimate. Flight streams nearby tiles from the same static site. The surrounding boroughs are simplified. Individual landmarks are hand-modeled and exaggerated slightly for visibility.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See the [data notes and refresh instructions](data/README.md).
+
+The other ten locations are original miniature landscapes. Their terrain and landmarks are arranged for flight, with simplified geography and exaggerated scale. Only the selected landscape is built and kept in memory during flight. The preview cards are screenshots from the game.
 
 The aircraft, landmarks, sky, boats, textures, and sound effects are original procedural work. [License notices](public/licenses/) cover Three.js and three-mesh-bvh (MIT) and the Lilita One, Racing Sans One, and Nunito Sans fonts (SIL Open Font License).

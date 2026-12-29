@@ -1,3 +1,4 @@
+import type { Water } from './destinations/kit'
 import * as T from 'three/webgpu'
 import {
   cameraPosition,
@@ -129,6 +130,7 @@ function lighting() {
   return {
     column: uniform(0),
     night: uniform(0),
+    calm: uniform(0),
     elevation: uniform(0),
     cloudTop: uniform(new T.Color()),
     cloudBase: uniform(new T.Color()),
@@ -278,17 +280,20 @@ function ocean(skyline: T.Texture, light: Lighting) {
   const n = texture(waves, st.mul(vec2(0.000095, 0.00041)).add(vec2(time.mul(0.00048), time.mul(0.0012))))
   const small = texture(waves, st.mul(vec2(0.00029, 0.0015)).sub(vec2(time.mul(0.001), time.mul(0.0027))))
   const ripple = n.r.mul(0.56).add(small.g.mul(0.44)).sub(0.5)
-  const normal = normalize(vec3(n.g.sub(0.5).mul(0.16), 1, ripple.mul(0.33)))
+  const wavesFactor = float(1).sub(light.calm)
+  const normal = normalize(
+    vec3(n.g.sub(0.5).mul(0.16).mul(wavesFactor), 1, ripple.mul(0.33).mul(wavesFactor)),
+  )
   const reflected = view.sub(normal.mul(dot(view, normal).mul(2)))
   const haze = smoothstep(0.04, 0.6, reflected.y)
   const teal = mix(light.shallow, light.deep, haze)
-  const water = teal.mul(ripple.mul(0.52).add(0.96))
+  const water = teal.mul(ripple.mul(0.52).mul(wavesFactor).add(0.96))
   const sunDist = dot(reflected, normalize(vec3(sunX, light.elevation, sunZ))).max(0)
   const shine = sunDist.pow(25).mul(0.36).add(sunDist.pow(320).mul(0.74))
   const sparkle = smoothstep(0.37, 0.45, ripple).mul(0.73).add(sunDist.pow(1600).mul(1.2))
   // Sample the reflected skyline with small wave displacements. The mask
   // is drawn below sea level, so perspective also holds while banking.
-  const wobble = vec2(ripple.mul(0.024), small.r.sub(0.5).mul(0.058))
+  const wobble = vec2(ripple.mul(0.024), small.r.sub(0.5).mul(0.058)).mul(wavesFactor)
   const reflectedCity = texture(skyline, screenUV.add(wobble))
   const surface = mix(
     water,
@@ -298,7 +303,8 @@ function ocean(skyline: T.Texture, light: Lighting) {
   const specular = light.glint
     .mul(shine)
     .add(mix(vec3(1, 0.94, 0.7), vec3(0.4, 0.76, 1), light.night).mul(sparkle))
-  material.colorNode = surface.add(specular.mul(float(1).sub(light.night.mul(0.68))))
+  const mirror = mix(surface, reflectedCity.rgb, light.calm.pow(2).mul(0.82).mul(reflectedCity.a))
+  material.colorNode = mirror.add(specular.mul(float(1).sub(light.night.mul(0.68))).mul(wavesFactor))
   const mesh = new T.Mesh(new T.PlaneGeometry(53000, 53000), material)
   mesh.rotation.x = -Math.PI / 2
   return mesh
@@ -316,6 +322,9 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
   const sky = new T.Mesh(cylinder, skyMaterial(state))
   sky.renderOrder = -10
   sky.frustumCulled = false
+  // The smooth salt flats mirror the actual sky and distant mountain silhouettes.
+  const reflectionSky = sky.clone()
+  reflectionSky.scale.y = -1
   const light = new T.DirectionalLight('#fff2d4', 2.1)
   light.position.set(0.65, 0.97, -0.26)
   const fill = new T.HemisphereLight()
@@ -338,6 +347,7 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
   scene.environment = env
   const target = new T.Color()
   let lastSecond = -1
+  let sea: Water | undefined
   function update(localTime: Date) {
     const { index, blend, night, a, b } = currentSky(localTime)
     state.column.value = (index + blend + 0.5) / keyframes.length
@@ -345,6 +355,11 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
     state.elevation.value = T.MathUtils.lerp(a.elevation, b.elevation, blend)
     for (const key of ['cloudTop', 'cloudBase', 'halo', 'shallow', 'deep', 'glint'] as const)
       state[key].value.set(a[key]).lerp(target.set(b[key]), blend)
+    if (sea) {
+      const tint = (1 - night) * 0.82
+      state.shallow.value.lerp(target.setHex(sea.shallow), tint)
+      state.deep.value.lerp(target.setHex(sea.deep), tint)
+    }
     background.set(a.sky[0]).lerp(target.set(b.sky[0]), blend)
     fog.color.set(a.fog).lerp(target.set(b.fog), blend)
     scene.environmentIntensity = 0.52 - night * 0.17
@@ -354,7 +369,14 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
     fill.groundColor.set('#efb390').lerp(target.set('#c985b9'), night)
     fill.intensity = 1.44 - night * 0.38
   }
-  return (camera: T.Camera) => {
+  function setWater(water: Water | undefined, reflection: T.Scene) {
+    reflectionSky.removeFromParent()
+    sea = water
+    if (water && water.calm > 0.7) reflection.add(reflectionSky)
+    state.calm.value = water?.calm ?? 0
+    lastSecond = -1
+  }
+  function sync(camera: T.Camera) {
     // Read wall time, independent of the flight timer or a suspended tab.
     const second = Math.floor(Date.now() / 1000)
     if (second !== lastSecond) {
@@ -363,8 +385,10 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
     }
     sky.position.copy(camera.position)
     sky.position.y += (11500 * (930 - 512)) / 652
+    if (reflectionSky.parent) reflectionSky.position.copy(sky.position).y *= -1
     return state.night.value
   }
+  return { sync, setWater }
 }
 
 // A single extra pass shares five samples between the lens blur and highlight glow.

@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import type { Place } from './destinations/catalogue'
 import type { Flight, Terrain } from './flight'
 import { paint } from './utils'
 
@@ -82,7 +83,37 @@ function ringGeometry() {
   return geometry
 }
 
-export function rings(scene: T.Scene, flight: Flight, terrain: Terrain, ping: () => void) {
+// The first four hoops line up with the runway. The tour course then bends
+// around the main landmark and returns over the opposite side of the map.
+function tourRoutes(place: Place): Point[][] {
+  const turn = place.turn ?? 1
+  const loop: Point[] = [
+    place.id === 'antarctica' ? [205, 150, 215] : [130, 154, 588],
+    [570, 164, 330],
+    [820, 144, -380],
+    [550, 140, -1170],
+    [60, 128, -1610],
+    [-540, 141, -1550],
+    [-980, 175, -650],
+    [-800, 138, 160],
+    [-1180, 155, 1080],
+    [-2020, 192, 780],
+    [-2330, 154, -940],
+    [-1850, 208, -2280],
+    [-840, 198, -3200],
+    [570, 154, -3580],
+    [1960, 182, -2890],
+    [2600, 222, -1100],
+    [2180, 173, 680],
+    [1650, 191, 2160],
+    [840, 192, 3030],
+    [140, 162, 2840],
+    [0, 150, 2030],
+  ]
+  return [loop.map(([x, y, z]) => [x * turn, y, z])]
+}
+
+export function rings(scene: T.Group, flight: Flight, terrain: Terrain, ping: () => void, place: Place) {
   const score = document.querySelector('#score')!
   const reward = document.querySelector<HTMLElement>('#reward')!
   const course: { p: T.Vector3; yaw: number; cooldown: number; last: number }[] = []
@@ -95,7 +126,10 @@ export function rings(scene: T.Scene, flight: Flight, terrain: Terrain, ping: ()
       new T.Vector3(flight.x + Math.sin(flight.yaw) * d, flight.y, flight.z - Math.cos(flight.yaw) * d),
       flight.yaw,
     )
-  for (const route of routes) {
+  // At these surveyed openings a query for the highest surface would
+  // put the ring on top of the arch. Keep it centered in the passage.
+  if (place.arch) course.push({ p: new T.Vector3(...place.arch), yaw: 0, cooldown: 0, last: Infinity })
+  for (const route of place.build ? tourRoutes(place) : routes) {
     const path = new T.CatmullRomCurve3(route.map((p) => new T.Vector3(...p)))
     const n = Math.round(path.getLength() / 365)
     for (let i = 0; i <= n; i++) {
@@ -139,7 +173,18 @@ export function rings(scene: T.Scene, flight: Flight, terrain: Terrain, ping: ()
   const hit = new T.Vector3()
   let total = 0,
     flash = -2
-  return (time: number) => {
+  function reset() {
+    for (const gate of course) {
+      gate.cooldown = 0
+      gate.last = Infinity
+    }
+    for (const m of [hoop, light, spark]) m.count = 0
+    reward.getAnimations().forEach((a) => a.cancel())
+    total = 0
+    flash = -2
+    score.textContent = '0'
+  }
+  function update(time: number) {
     let count = 0
     for (const gate of course) {
       const { p, yaw } = gate
@@ -197,4 +242,5 @@ export function rings(scene: T.Scene, flight: Flight, terrain: Terrain, ping: ()
     }
     spark.instanceMatrix.needsUpdate = true
   }
+  return { reset, update }
 }

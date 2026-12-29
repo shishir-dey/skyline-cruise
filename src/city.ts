@@ -49,6 +49,25 @@ function windowLights() {
   return tile
 }
 
+export function facades() {
+  const night = uniform(0)
+  const building = new T.MeshBasicNodeMaterial({ side: T.DoubleSide })
+  const dayMap = windows(),
+    lightMap = windowLights()
+  const walls = texture(dayMap).rgb.mul(vertexColor().rgb)
+  const glow = texture(lightMap, uv().mul(0.25)).rgb
+  building.colorNode = walls.mul(mix(vec3(1), vec3(0.054, 0.094, 0.22), night)).add(glow.mul(night))
+
+  return {
+    night,
+    building,
+    dispose() {
+      dayMap.dispose()
+      lightMap.dispose()
+    },
+  }
+}
+
 interface Index {
   tileSize: number
   cells: string[]
@@ -68,12 +87,8 @@ export async function city(
   const world = new CollisionWorld(plane)
   const landmarks = addLandmarks(scene)
   for (const { geometry } of landmarks) world.add(geometry)
-  const night = uniform(0)
-  const building = new T.MeshBasicNodeMaterial({ side: T.DoubleSide })
-  const walls = texture(windows()).rgb.mul(vertexColor().rgb)
-  const glow = texture(windowLights(), uv().mul(0.25)).rgb
-  building.colorNode = walls.mul(mix(vec3(1), vec3(0.054, 0.094, 0.22), night)).add(glow.mul(night))
-
+  let retired = false
+  const { night, building, dispose } = facades()
   const shade = softShade()
   const patch = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
   const matrix = new T.Matrix4()
@@ -123,6 +138,7 @@ export async function city(
     try {
       const r = await fetchMap(hash + '-' + key + '.bin')
       const data = await r.arrayBuffer()
+      if (retired) return
       if (!data.byteLength || data.byteLength % 2) throw Error('Invalid tile')
       active.set(key, batch(data))
     } catch (e) {
@@ -168,5 +184,14 @@ export async function city(
     leaves.color.lerpColors(white, stone, darkness)
     for (const { material } of landmarks) material.color.lerpColors(white, stone, darkness)
   }
-  return { update, illuminate, terrain: world.terrain, contact: world.contact }
+  return {
+    update,
+    illuminate,
+    retire() {
+      retired = true
+      dispose()
+    },
+    terrain: world.terrain,
+    contact: world.contact,
+  }
 }

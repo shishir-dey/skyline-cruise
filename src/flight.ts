@@ -26,17 +26,34 @@ export class Flight {
   private escape = 0
   private returnTime = 0
 
+  private north = -15450
+  private south = 8750
+
+  constructor(tour = false) {
+    if (tour) {
+      this.x = 0
+      this.y = 150
+      this.z = 1950
+      this.cameraYaw = this.yaw = 0
+      this.north = -4800
+      this.south = 4800
+    }
+  }
+
   step(dt: number, input: Controls, contact: Contact) {
     this.boost = ease(this.boost, +input.boost, 3.5, dt)
     this.speed = 58 + 49 * this.boost
     this.recovery = Math.max(0, this.recovery - dt)
     // Steer toward the interior until clear of the edge, even with the stick held out.
     const dx = this.x - clamp(this.x, -3600, 3600)
-    const dz = this.z - clamp(this.z, -15450, 8750)
+    const dz = this.z - clamp(this.z, this.north, this.south)
     const edge = Math.hypot(dx, dz)
     this.returning = edge > 0
     this.returnTime = edge ? this.returnTime + dt : 0
-    const home = Math.atan2(clamp(this.x, -3100, 3100) - this.x, this.z - clamp(this.z, -14950, 8250))
+    const home = Math.atan2(
+      clamp(this.x, -3100, 3100) - this.x,
+      this.z - clamp(this.z, this.north + 500, this.south - 500),
+    )
     const diff = home - this.yaw
     const inward = clamp(Math.atan2(Math.sin(diff), Math.cos(diff)) * 1.65)
     const weight = clamp(Math.max(edge / 105, this.returnTime / 2), 0, 1)

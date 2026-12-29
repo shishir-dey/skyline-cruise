@@ -9,14 +9,14 @@
     <meta name="theme-color" content="#7cd7fa" />
     <meta
       name="description"
-      content="Fly a little red plane over New York City from sunrise to moonlight. Free flight, no timers."
+      content="Fly a little red plane over eleven destinations, from New York City to Antarctica. Free flight, no timers."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://shishir-dey.github.io/skyline-cruise/" />
-    <meta property="og:title" content="Skyline Cruise — New York City" />
+    <meta property="og:title" content="Skyline Cruise — World Tour" />
     <meta
       property="og:description"
-      content="Fly a little red plane over New York City from sunrise to moonlight. Free flight, no timers."
+      content="Fly a little red plane over eleven destinations, from New York City to Antarctica. Free flight, no timers."
     />
     <meta property="og:image" content="https://shishir-dey.github.io/skyline-cruise/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
@@ -27,10 +27,10 @@
       content="Skyline Cruise — a red toy plane flying over New York Harbor and Lower Manhattan at sunset."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Skyline Cruise — New York City" />
+    <meta name="twitter:title" content="Skyline Cruise — World Tour" />
     <meta
       name="twitter:description"
-      content="Fly a little red plane over New York City from sunrise to moonlight. Free flight, no timers."
+      content="Fly a little red plane over eleven destinations, from New York City to Antarctica. Free flight, no timers."
     />
     <meta name="twitter:image" content="https://shishir-dey.github.io/skyline-cruise/og-image.jpg" />
     <meta
@@ -38,10 +38,10 @@
       content="Skyline Cruise — a red toy plane flying over New York Harbor and Lower Manhattan at sunset."
     />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
-    <title>Skyline Cruise — New York City</title>
+    <title>Skyline Cruise — World Tour</title>
   </head>
   <body>
-    <canvas id="world" aria-label="A red racing plane flies above New York Harbor"></canvas>
+    <canvas id="world" aria-label="A red racing plane flies above New York City"></canvas>
     <div id="intro">
       <div id="brand">
         <div class="logo">
@@ -60,9 +60,28 @@
               />
               <path fill="#081d38" d="M66 17L84 2V61L66 50ZM384 17L366 2V61L384 50Z" />
             </svg>
-            <strong>New York City</strong>
+            <strong>World Tour</strong>
           </div>
         </div>
+        <div id="location-picker" role="group" aria-label="Choose a destination">
+          <button id="prev" aria-label="Previous destination" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 8 12l7.5 7" /></svg>
+          </button>
+          <button id="location" aria-haspopup="dialog" aria-controls="destinations" disabled>
+            <svg class="pin" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill-rule="evenodd"
+                d="M12 23S3 14 3 9a9 9 0 1 1 18 0c0 5-9 14-9 14M8.5 9a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0"
+              />
+            </svg>
+            <span aria-live="polite">New York City</span>
+            <svg class="carat" viewBox="0 0 16 12" aria-hidden="true"><path d="m2 3 6 6 6-6" /></svg>
+          </button>
+          <button id="next" aria-label="Next destination" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 5 7.5 7-7.5 7" /></svg>
+          </button>
+        </div>
+        <div id="load-error" role="status"></div>
         <button id="fly" disabled>
           <span>Loading</span>
           <svg viewBox="0 0 42 32" aria-hidden="true">
@@ -78,6 +97,18 @@
         <div class="mobile-tip">Drag to steer <b></b> Hold to boost</div>
       </div>
     </div>
+    <dialog id="destinations" aria-labelledby="chooser-title">
+      <header>
+        <h2 id="chooser-title">Choose a destination</h2>
+        <button id="close-chooser" aria-label="Close destinations" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
+      </header>
+      <div id="postcards"></div>
+      <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+        >New York map © OpenStreetMap contributors</a
+      >
+    </dialog>
     <div id="hud">
       <div class="readouts">
         <div class="speed">
@@ -101,6 +132,19 @@
       </div>
     </div>
     <div class="game-tools">
+      <button
+        id="menu"
+        aria-label="Back to menu"
+        aria-keyshortcuts="Escape M"
+        title="Back to menu (M)"
+        hidden
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M2 10.2 10.5 3a2.3 2.3 0 0 1 3 0l8.5 7.2a1.55 1.55 0 0 1-2 2.4l-.6-.5v7.2a1.9 1.9 0 0 1-1.9 1.9h-3.4v-7H10v7H6.5a1.9 1.9 0 0 1-1.9-1.9V12l-.6.6a1.55 1.55 0 0 1-2-2.4Z"
+          />
+        </svg>
+      </button>
       <button id="fullscreen" aria-label="Enter fullscreen" aria-keyshortcuts="F" hidden>
         <svg
           viewBox="0 0 24 24"
