@@ -301,9 +301,9 @@ kbd {
 #sound[aria-pressed='true'] .off {
   display: block;
 }
-#credit {
+#credit,
+#weather-credit {
   position: fixed;
-  right: max(12px, env(safe-area-inset-right));
   bottom: max(8px, env(safe-area-inset-bottom));
   font-size: 11px;
   text-decoration: none;
@@ -312,7 +312,14 @@ kbd {
     0 1px 3px #081a2f,
     0 0 4px #081a2f8c;
 }
-#credit:hover {
+#credit {
+  right: max(12px, env(safe-area-inset-right));
+}
+#weather-credit {
+  left: max(12px, env(safe-area-inset-left));
+}
+#credit:hover,
+#weather-credit:hover {
   text-decoration: underline;
 }
 .playing #intro {
@@ -365,14 +372,38 @@ kbd {
   width: 1.25em;
   color: #ffdc55;
 }
-#local-time {
+#local-time,
+#weather {
   padding-left: 0.58em;
   margin-left: 0.25em;
   border-left: 1px solid #ffffff55;
+}
+#local-time,
+#temperature {
   font:
     400 1.28em/1 'Racing Sans One',
     sans-serif;
   font-variant-numeric: tabular-nums;
+}
+#weather {
+  display: flex;
+  align-items: center;
+  color: white;
+  gap: 0.4em;
+  text-decoration: none;
+}
+#weather.available {
+  pointer-events: auto;
+}
+#weather svg {
+  width: 1.52em;
+}
+#weather:not(.available) :is(svg, #temperature) {
+  display: none;
+}
+#weather-label {
+  color: #d7f2ff;
+  font-size: 0.86em;
 }
 .speed svg {
   color: #ffdc55;
@@ -499,7 +530,8 @@ kbd {
     border-width: 2px;
     box-shadow: 0 2px var(--ink);
   }
-  #credit {
+  #credit,
+  #weather-credit {
     font-size: 10px;
   }
   .readouts {
@@ -515,7 +547,21 @@ kbd {
     font-size: 14px;
   }
 }
-@media (max-width: 720px) {
+@media (min-width: 801px) and (max-width: 1150px), (max-width: 470px) {
+  #weather.available #weather-label {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 1024px), (max-width: 380px) {
+  .destination-clock {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .destination-clock > svg {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
   .playing #hud {
     grid-template-columns: 1fr;
     row-gap: 10px;
@@ -527,6 +573,13 @@ kbd {
   }
   #notice {
     top: max(18%, calc(var(--pad) + 105px));
+  }
+}
+@media (max-width: 420px) {
+  #weather:not(.available) #weather-label {
+    max-width: 6em;
+    white-space: normal;
+    line-height: 1;
   }
 }
 @media (max-height: 500px) {

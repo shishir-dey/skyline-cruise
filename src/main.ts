@@ -7,6 +7,8 @@ import * as T from 'three/webgpu'
 import { makePlane } from './plane'
 import { atmosphere, lens, loadingSky } from './atmosphere'
 import { controls, fullscreen, sound } from './input'
+import { weatherFeed, type Weather } from './weather'
+import { precipitation } from './precipitation'
 
 const fly = document.querySelector<HTMLButtonElement>('#fly')!
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!
@@ -15,6 +17,34 @@ const notice = document.querySelector<HTMLElement>('#notice')!
 const localClock = document.querySelector<HTMLTimeElement>('#local-time')!
 const locationName = document.querySelector<HTMLElement>('#time-place')!
 const mix = T.MathUtils.lerp
+
+function weatherDisplay() {
+  const link = document.querySelector<HTMLAnchorElement>('#weather')!
+  const credit = document.querySelector<HTMLElement>('#weather-credit')!
+  const body = document.querySelector<SVGUseElement>('#weather-body')!
+  const icon = document.querySelector<SVGUseElement>('#weather-condition')!
+  const temperature = document.querySelector<HTMLElement>('#temperature')!
+  const label = document.querySelector<HTMLElement>('#weather-label')!
+  return (weather: Weather | null | undefined, night: boolean) => {
+    credit.hidden = !weather
+    if (weather) {
+      const { kind } = weather
+      const showBody = kind === 'clear' || kind === 'mainly-clear' || kind === 'partly-cloudy'
+      body.setAttribute('href', showBody ? (night ? '#moon' : '#sun') : '')
+      body.setAttribute('transform', kind === 'partly-cloudy' ? 'scale(.72)' : '')
+      icon.setAttribute('href', kind === 'clear' ? '' : '#' + kind)
+      temperature.textContent = weather.temperature + '°C'
+      label.textContent = weather.label
+      link.title = weather.label + ', ' + temperature.textContent + ' · Weather by Open-Meteo'
+    } else {
+      temperature.textContent = ''
+      label.textContent = weather === null ? 'Weather unavailable' : 'Weather…'
+      link.title = label.textContent
+    }
+    link.classList.toggle('available', !!weather)
+    link.setAttribute('aria-label', link.title)
+  }
+}
 
 async function start() {
   document.body.style.background = loadingSky(daylight(places[0], Date.now()))
@@ -30,6 +60,11 @@ async function start() {
   const camera = new T.PerspectiveCamera(48, 1, 0.85, 26000)
   const mirror = new T.RenderTarget(512, 320)
   const sky = atmosphere(scene, mirror.texture)
+  const particles = precipitation(scene)
+  const readWeather = weatherFeed()
+  const showWeather = weatherDisplay()
+  let previousWeather: Weather | undefined | null
+  let previousNight: boolean | undefined
   const plane = makePlane()
   scene.add(plane.model)
   const { read, clear } = controls()
@@ -143,8 +178,14 @@ async function start() {
     // Refresh on a place change and on the first frame after a suspended tab.
     const instant = Date.now()
     const second = Math.floor(instant / 1000)
-    if (second !== lastSecond) {
-      sky.update(daylight(place, instant))
+    const weather = readWeather(place, instant)
+    if (second !== lastSecond || weather !== previousWeather) {
+      const sun = daylight(place, instant)
+      const night = sun.elevation < -0.833
+      sky.update(sun, weather ?? null)
+      if (weather !== previousWeather || night !== previousNight) showWeather(weather, night)
+      previousWeather = weather
+      previousNight = night
       const label = localTime(place, instant)
       if (localClock.textContent !== label) {
         localClock.textContent = label
@@ -152,6 +193,7 @@ async function start() {
       }
       lastSecond = second
     }
+    particles(camera, dt, weather ?? null)
     illuminate(sky.sync(camera))
     renderer.setRenderTarget(mirror)
     renderer.setClearColor(0, 0)

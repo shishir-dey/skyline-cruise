@@ -119,7 +119,7 @@
         </div>
         <div class="score"><i></i><span id="score">0</span></div>
       </div>
-      <div class="destination-clock" role="group" aria-label="Local time at destination">
+      <div class="destination-clock" role="group" aria-label="Local time and weather at destination">
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
@@ -133,6 +133,60 @@
         </svg>
         <span id="time-place"></span>
         <time id="local-time"></time>
+        <a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 32 32" aria-hidden="true" stroke-linecap="round">
+            <defs>
+              <g id="sun" fill="#ffdb55">
+                <circle cx="16" cy="16" r="8" />
+                <path
+                  stroke="#ffdb55"
+                  stroke-width="3"
+                  d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2"
+                />
+              </g>
+              <path id="moon" fill="#fff5bf" d="M14 3A13 13 0 1 0 29 18 12 12 0 0 1 14 3" />
+              <path id="cloud" fill="#e4f6ff" d="M8 20a6 6 0 0 1 0-12 9 9 0 0 1 17 1 5.5 5.5 0 0 1 0 11Z" />
+              <use id="mainly-clear" href="#cloud" transform="translate(10 15) scale(.69)" />
+              <use id="partly-cloudy" href="#cloud" y="7" />
+              <g id="overcast">
+                <use href="#cloud" transform="translate(9 2) scale(.74)" fill-opacity=".6" />
+                <use href="#cloud" y="7" />
+              </g>
+              <g id="fog" stroke="#c5eaff" stroke-width="3">
+                <path d="M4 8h17m-10 6h17M3 20h19m-12 6h17" />
+              </g>
+              <g id="rain">
+                <use href="#cloud" />
+                <path stroke="#6cd8ff" stroke-width="3" d="M9 24l-2 4m10-4-3 6m10-6-2 4" />
+              </g>
+              <g id="drizzle">
+                <use href="#cloud" />
+                <path stroke="#6cd8ff" stroke-width="3" d="M9 25v.1m7 3v.1m7-3v.1" />
+              </g>
+              <g id="snow">
+                <use href="#cloud" y="-2" />
+                <path
+                  stroke="#c1efff"
+                  stroke-width="2.3"
+                  d="M10 21v9m-4-7 8 5m0-5-8 5m16-7v9m-4-7 8 5m0-5-8 5"
+                />
+              </g>
+              <g id="thunderstorm">
+                <use href="#cloud" />
+                <path fill="#ffda39" stroke="#504782" stroke-width="1" d="M17 12h6l-5 8h5L11 32l3-9H9Z" />
+              </g>
+              <g id="hail">
+                <use href="#thunderstorm" />
+                <circle cx="6" cy="26" r="2.5" fill="#cdf3ff" />
+                <circle cx="25" cy="25" r="2.5" fill="#cdf3ff" />
+              </g>
+            </defs>
+            <use id="weather-body" />
+            <use id="weather-condition" />
+          </svg>
+          <span id="temperature"></span>
+          <span id="weather-label"></span>
+        </a>
       </div>
       <div id="reward">+100</div>
       <div id="notice"></div>
@@ -197,6 +251,9 @@
       </button>
     </div>
     <div id="fullscreen-error" role="status"></div>
+    <a id="weather-credit" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" hidden
+      >Weather by Open-Meteo</a
+    >
     <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
       >© OpenStreetMap contributors</a
     >

@@ -21,6 +21,7 @@ import {
 } from 'three/tsl'
 import { paint, random } from './utils'
 import { keyframes, type Phase, type Daylight } from './daylight'
+import type { Weather } from './weather'
 
 const sunAngle = -0.145
 const sunX = Math.sin(sunAngle),
@@ -153,6 +154,10 @@ function lighting() {
     evening: uniform(0),
     night: uniform(0),
     calm: uniform(0),
+    waves: uniform(1),
+    clouds: uniform(1),
+    overcast: uniform(0),
+    horizon: uniform(new T.Color()),
     elevation: uniform(0),
     cloudTop: uniform(new T.Color()),
     cloudBase: uniform(new T.Color()),
@@ -243,6 +248,7 @@ function panorama() {
     }
   })
   map.colorSpace = T.NoColorSpace
+  map.wrapS = T.RepeatWrapping
   return map
 }
 
@@ -264,7 +270,8 @@ function skyMaterial(light: Lighting) {
     texture(atlas, vec2(light.column.add(0.5), uv().y)).rgb,
     light.evening,
   )
-  const mask = texture(panorama())
+  const skyMap = panorama()
+  const mask = texture(skyMap)
   const delta = uv()
     .mul(vec2(4096, 1024))
     .sub(vec2(2048 + sunAngle * 652, light.elevation.mul(652).add(94)))
@@ -280,9 +287,17 @@ function skyMaterial(light: Lighting) {
   const lit = disk.mul(float(1).sub(shade.mul(light.night)))
   const body = mix(color('#ffffe8'), color('#effaff'), light.night)
   const backdrop = mix(glow, body, lit).add(mask.b.mul(light.night).mul(float(1).sub(disk)))
+  // An upper bank of moving clouds uses the same painted mask. The diffuse
+  // sky behind it obscures the sun, moon and stars under heavy cloud.
+  const upper = texture(skyMap, vec2(uv().x.add(0.34).add(time.mul(0.0006)), uv().y.mul(0.62)))
+  const ceiling = mix(light.horizon, light.cloudBase, smoothstep(0.09, 0.46, uv().y))
+  const aboveHaze = smoothstep(0.095, 0.21, uv().y)
+  const diffuse = mix(ceiling, light.cloudTop, upper.g.mul(0.6).mul(aboveHaze))
+  const sky = mix(backdrop, diffuse, light.overcast)
   const clouds = light.cloudBase.mul(mask.r.sub(mask.g)).add(light.cloudTop.mul(mask.g))
+  const coverage = light.clouds.mul(mix(float(1), aboveHaze, light.overcast))
   const material = new T.MeshBasicNodeMaterial({ fog: false, depthWrite: false, side: T.BackSide })
-  material.colorNode = backdrop.mul(float(1).sub(mask.r)).add(clouds)
+  material.colorNode = sky.mul(float(1).sub(mask.r.mul(coverage))).add(clouds.mul(coverage))
   return material
 }
 
@@ -307,7 +322,7 @@ function ocean(skyline: T.Texture, light: Lighting) {
   const n = texture(waves, st.mul(vec2(0.000095, 0.00041)).add(vec2(time.mul(0.00048), time.mul(0.0012))))
   const small = texture(waves, st.mul(vec2(0.00029, 0.0015)).sub(vec2(time.mul(0.001), time.mul(0.0027))))
   const ripple = n.r.mul(0.56).add(small.g.mul(0.44)).sub(0.5)
-  const wavesFactor = float(1).sub(light.calm)
+  const wavesFactor = float(1).sub(light.calm).mul(light.waves)
   const normal = normalize(
     vec3(n.g.sub(0.5).mul(0.16).mul(wavesFactor), 1, ripple.mul(0.33).mul(wavesFactor)),
   )
@@ -330,6 +345,7 @@ function ocean(skyline: T.Texture, light: Lighting) {
   const specular = light.glint
     .mul(shine)
     .add(mix(vec3(1, 0.94, 0.7), vec3(0.4, 0.76, 1), light.night).mul(sparkle))
+    .mul(float(1).sub(light.overcast.mul(0.96)))
   const mirror = mix(surface, reflectedCity.rgb, light.calm.pow(2).mul(0.82).mul(reflectedCity.a))
   material.colorNode = mirror.add(specular.mul(float(1).sub(light.night.mul(0.68))).mul(wavesFactor))
   const mesh = new T.Mesh(new T.PlaneGeometry(53000, 53000), material)
@@ -374,7 +390,7 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
   scene.environment = env
   const target = new T.Color()
   let sea: Water | undefined
-  function update(sample: Daylight) {
+  function update(sample: Daylight, weather: Weather | null) {
     const { index, blend, night, evening } = sample
     const { tint, elevation } = currentSky(sample)
     state.column.value = (index + blend + 0.5) / (keyframes.length * 2)
@@ -390,9 +406,32 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
     }
     tint((p) => p.sky[0], background)
     tint((p) => p.fog, fog.color)
-    scene.environmentIntensity = 0.52 - night * 0.17
+    const storm = weather?.kind === 'thunderstorm' || weather?.kind === 'hail'
+    const mist = weather?.kind === 'fog'
+    const wet = weather?.intensity ?? 0
+    const cover = weather?.cover ?? 0
+    const shade =
+      storm || mist || weather?.kind === 'overcast'
+        ? 1
+        : Math.max(wet ? 0.64 + wet * 0.36 : 0, T.MathUtils.smoothstep(cover, 0.48, 1))
+    state.overcast.value = shade
+    state.clouds.value = mist ? 0.18 : weather ? Math.min(1, Math.max(cover * 2, shade)) : 1
+    state.waves.value = weather ? 0.75 + Math.min(0.72, weather.windSpeed * 0.06) : 1
+
+    // Keep nearby obstacles and rings readable even in very low visibility.
+    const haze = 1 - T.MathUtils.smoothstep(weather?.visibility ?? 20000, 300, 8000)
+    fog.density = 0.000233 + 0.00008 * shade + 0.00019 * wet + Math.max(mist ? 0.00072 : 0, haze * 0.00055)
+    const dim = (storm ? 0.58 : 0.12 + wet * 0.21) * (1 - night * 0.55)
+    fog.color.lerp(state.cloudTop.value, 0.35 * shade).multiplyScalar(1 - dim * shade)
+    if (storm) fog.color.lerp(target.set('#475d91'), 0.37 * (1 - night))
+    state.horizon.value.copy(fog.color)
+    state.cloudTop.value.lerp(fog.color, shade * 0.67)
+    state.cloudBase.value.lerp(target.set('#243658'), shade * (0.47 + dim * 0.7))
+    state.shallow.value.lerp(fog.color, shade * 0.32).multiplyScalar(1 - dim * shade)
+    state.deep.value.lerp(state.cloudBase.value, shade * 0.26)
+    scene.environmentIntensity = (0.52 - night * 0.17) * (1 - 0.17 * shade)
     light.color.set('#fff2d4').lerp(target.set('#c9e4ff'), night)
-    light.intensity = 2.1 - night * 0.62
+    light.intensity = (2.1 - night * 0.62) * (1 - 0.46 * shade)
     fill.color.set('#fff7f2').lerp(target.set('#abc6ff'), night)
     fill.groundColor.set('#efb390').lerp(target.set('#c985b9'), night)
     fill.intensity = 1.44 - night * 0.38
@@ -407,7 +446,7 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
     sky.position.copy(camera.position)
     sky.position.y += (11500 * (930 - 512)) / 652
     if (reflectionSky.parent) reflectionSky.position.copy(sky.position).y *= -1
-    return state.night.value
+    return state.night.value + (1 - state.night.value) * state.overcast.value * 0.23
   }
   return { sync, update, setWater }
 }

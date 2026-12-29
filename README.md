@@ -16,6 +16,10 @@ The clock at the top shows local time at the destination, including daylight sav
 
 Each preview and flight uses the destination’s coordinates and date to estimate sunlight with [NOAA's solar position equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). Sunrise, sunset, twilight and night lighting change with the seasons. The sun and moon are positioned for the miniature scenery. The clock uses the browser’s [IANA time zone data](https://www.iana.org/time-zones), with compatibility for the [2026 changes in Morocco and Cuba](https://data.iana.org/time-zones/tzdb/NEWS).
 
+The weather beside the clock shows the destination’s current conditions and temperature rounded to the nearest °C. On smaller screens, an icon replaces the description. Cloud cover, visibility and wind shape the sky, haze, water and falling rain, snow or hail. Wind leaves the flight controls unchanged.
+
+The browser requests [Open-Meteo’s current weather estimates](https://open-meteo.com/en/docs) for the selected destination’s coordinates and reuses each result for 15 minutes. If a request fails, the game shows “Weather unavailable”, keeps local daylight running and retries after two minutes. Flights never wait for weather.
+
 For tight passes, allow space for the wings, tail, propeller, and landing gear. Banking reduces the wingspan you need between buildings. You can skim rooftops and fly under bridges as long as the plane clears the visible surfaces.
 
 ## Run locally
@@ -27,7 +31,7 @@ npm ci
 npm run dev
 ```
 
-Run `npm test` for the flight, destination, collision, and daylight tests. Use `npm run build` followed by `npm run preview` to try the static production build. Vite writes relative URLs to `dist/`. Three.js uses WebGPU where available and falls back to WebGL 2.
+Run `npm test` for the flight, destination, collision, daylight and weather tests. Use `npm run build` followed by `npm run preview` to try the static production build. Vite writes relative URLs to `dist/`. Three.js uses WebGPU where available and falls back to WebGL 2.
 
 ## Enable GitHub Pages
 
@@ -36,6 +40,8 @@ Run `npm test` for the flight, destination, collision, and daylight tests. Use `
 3. Run **Publish Skyline Cruise** from **Actions**, or push another commit to `main`. The workflow tests, builds, and publishes `dist/`. Open the URL from the deployment job.
 
 ## Map and credits
+
+Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game rounds temperatures and translates weather codes and measurements into stylized effects. The free endpoint requires no API key and is subject to [Open-Meteo’s non-commercial use and request limits](https://open-meteo.com/en/terms).
 
 The build compiles the bundled Manhattan snapshot into 800 m tiles plus a distant skyline. Buildings use tagged heights, floor counts, or a 12 m estimate. Flight streams nearby tiles from the same static site. The surrounding boroughs are simplified. Individual landmarks are hand-modeled and exaggerated slightly for visibility.
 
