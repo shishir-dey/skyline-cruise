@@ -1,6 +1,9 @@
 export type Controls = { turn: number; climb: number; boost: boolean }
 export type Terrain = (x: number, z: number, radius: number) => number
 
+export type Pose = { x: number; y: number; z: number; pitch: number; yaw: number; roll: number }
+export type Contact = (pose: Pose) => number | null
+
 export const ease = (value: number, goal: number, rate: number, dt: number) =>
   value + (goal - value) * (1 - Math.exp(-rate * dt))
 const clamp = (v: number, lo = -1, hi = 1) => Math.min(hi, Math.max(lo, v))
@@ -23,7 +26,7 @@ export class Flight {
   private escape = 0
   private returnTime = 0
 
-  step(dt: number, input: Controls, terrain: Terrain) {
+  step(dt: number, input: Controls, contact: Contact) {
     this.boost = ease(this.boost, +input.boost, 3.5, dt)
     this.speed = 58 + 49 * this.boost
     this.recovery = Math.max(0, this.recovery - dt)
@@ -48,14 +51,14 @@ export class Flight {
     this.x += Math.sin(this.yaw) * advance
     this.z -= Math.cos(this.yaw) * advance
     this.y += (Math.sin(this.pitch) * this.speed + this.lift) * dt
-    const roof = terrain(this.x, this.z, 4.4)
-    if (this.y < roof + 4) {
+    const roof = contact(this)
+    if (roof !== null) {
       if (roof - this.y > 9) {
         // Clear the obstacle and keep flying instead of trapping the nose in a wall.
         this.y = roof + 16
         this.recovery = 0.85
         this.escape = 0.5
-      } else this.y = roof + 4
+      } else this.y = Math.max(this.y + 0.35, roof + 3)
       this.lift = 16
       this.pitch = 0.38
     }

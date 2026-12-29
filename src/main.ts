@@ -5,7 +5,7 @@ import { city } from './city'
 import * as T from 'three/webgpu'
 import { Flight } from './flight'
 import { makePlane } from './plane'
-import { atmosphere, lens } from './atmosphere'
+import { atmosphere, lens, loadingSky } from './atmosphere'
 import { controls, fullscreen, sound } from './input'
 
 const fly = document.querySelector<HTMLButtonElement>('#fly')!
@@ -15,6 +15,7 @@ const notice = document.querySelector<HTMLElement>('#notice')!
 const mix = T.MathUtils.lerp
 
 async function start() {
+  document.body.style.background = loadingSky()
   fullscreen()
   const renderer = new T.WebGPURenderer({
     canvas,
@@ -33,7 +34,7 @@ async function start() {
   const game = new Flight()
   const read = controls(),
     fx = sound()
-  const { terrain, update } = await city(scene, reflection, game)
+  const { terrain, update, contact, illuminate } = await city(scene, reflection, game, plane.model)
   addBoats(scene)
   const gates = rings(scene, game, terrain, fx.ping)
   const pipeline = lens(renderer, scene, camera)
@@ -93,7 +94,10 @@ async function start() {
       elapsed += dt
       const input = read()
       const steps = Math.ceil(dt * 120)
-      for (let i = 0; i < steps; i++) game.step(dt / steps, input, terrain)
+      for (let i = 0; i < steps; i++) {
+        plane.update(dt / steps, time, game.boost)
+        game.step(dt / steps, input, contact)
+      }
       speed.textContent = Math.round(game.speed * 2.237).toString()
       notice.textContent = game.returning ? 'Turning back' : game.recovery > 0 ? 'Back in the air!' : ''
       gates(elapsed)
@@ -117,14 +121,14 @@ async function start() {
     showroom.applyEuler(orbit.set(aim, -heading, 0)).add(startPosition)
     destination.set(x, y, z)
     plane.model.position.copy(showroom).lerp(destination, t)
-    plane.model.position.y += 0.118 * sway
+    plane.model.position.y += 0.118 * sway * (1 - t)
     plane.model.rotation.set(
       mix(0.238 + 0.021 * sway, pitch, t),
       -mix(heading + (portrait ? 1.02 : 1.256), yaw, t),
       mix(-0.405 + 0.046 * Math.cos(time * 1.27), roll, t),
       'YXZ',
     )
-    plane.update(dt, time, boost)
+    if (!playing) plane.update(dt, time, boost)
     const distance = 27 * Math.max(1, 0.74 / aspect)
     const cameraTilt = cameraPitch * 0.84
     camera.position
@@ -139,7 +143,7 @@ async function start() {
       const behind = Math.hypot(camera.position.x - x, camera.position.z - z)
       camera.rotation.x = Math.atan2(y - 5, behind) + 0.15
     }
-    sky(camera)
+    illuminate(sky(camera))
     renderer.setRenderTarget(mirror)
     renderer.setClearColor(0, 0)
     renderer.render(reflection, camera)

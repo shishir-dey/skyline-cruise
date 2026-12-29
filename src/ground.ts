@@ -148,4 +148,5 @@ export async function ground(scene: T.Scene) {
     })
     scene.add(tree, shade)
   }
+  return { ground, leaves }
 }

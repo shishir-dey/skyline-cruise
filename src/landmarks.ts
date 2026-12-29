@@ -9,7 +9,6 @@ export const exclusions: [number, number, number][] = [
 
 type Point = [number, number, number]
 type Section = Point[]
-type Zone = [number, number, number, number, number]
 const { PI, sin, cos } = Math
 const heightScale = 1.13
 const stone = 0xffdfa2,
@@ -40,11 +39,9 @@ function between(a: Point, b: Point, t: number): Point {
 }
 
 // Bake the trim, glazing, and structures into a single static draw per landmark.
-// Individual tiers keep their own lightweight collision volumes.
 class Model {
   private vertices: number[] = []
   private colors: number[] = []
-  private zones: Zone[] = []
 
   face(color: number, ...polygon: Point[]) {
     if (!palette.has(color)) palette.set(color, new T.Color(color).toArray())
@@ -95,40 +92,17 @@ class Model {
     this.wall(ring(a, r), ring(b, end), color)
   }
 
-  zone(x: number, z: number, w: number, d: number, top: number) {
-    this.zones.push([x, z, w / 2, d / 2, top * heightScale])
-  }
-
   build(scene: T.Scene, name: string, x: number, z: number, yaw = 0) {
     const geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.Float32BufferAttribute(this.vertices, 3))
     geometry.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3))
+    // Bake the same world transform into the visible and collidable surface.
+    geometry.scale(1, heightScale, 1).rotateY(yaw).translate(x, 0, z)
     geometry.computeVertexNormals()
-    geometry.computeBoundingSphere()
     const mesh = new T.Mesh(geometry, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
     mesh.name = name
-    mesh.position.set(x, 0, z)
-    mesh.rotation.y = yaw
-    mesh.scale.y = heightScale
-    mesh.castShadow = mesh.receiveShadow = true
     scene.add(mesh)
-
-    const c = cos(yaw),
-      s = sin(yaw)
-    const limit = geometry.boundingSphere!.radius + 20
-    const zones = this.zones
-    return (px: number, pz: number, r: number) => {
-      const dx = px - x,
-        dz = pz - z
-      if (Math.abs(dx) > limit || Math.abs(dz) > limit) return 0
-      const u = dx * c - dz * s,
-        v = dx * s + dz * c
-      let height = 0
-      for (const [cx, cz, rx, rz, top] of zones) {
-        if (Math.abs(u - cx) <= rx + r && Math.abs(v - cz) <= rz + r) height = Math.max(top, height)
-      }
-      return height
-    }
+    return mesh
   }
 }
 
@@ -194,16 +168,12 @@ function freedomTower() {
   m.drum(silver, 0, 480, 0, 3.5, 56, 1.35)
   for (let y = 439; y < 522; y += 13) m.drum(0xc5dbe5, 0, y, 0, y < 480 ? 6 : 4, 2.4)
   m.drum(0xf65637, 0, 536, 0, 1.55, 5)
-  m.zone(0, 0, 73, 73, 417)
-  m.zone(0, 0, 36, 36, 430)
-  m.zone(0, 0, 8, 8, 541)
   return m
 }
 
 // A continuous vertical window recess and short spandrels give the towers
 // their Art Deco fluting without a separate box for every window.
 function tier(m: Model, y: number, top: number, w: number, d: number, wall: number, windows: number) {
-  m.zone(0, 0, w, d, top)
   m.box(wall, 0, y, 0, w, top - y, d)
   m.box(cream, 0, top - 1.4, 0, w + 1.6, 1.4, d + 1.6)
   for (let side = 0; side < 4; side++) {
@@ -268,9 +238,6 @@ function empireState() {
   m.drum(ink, 0, 371, 0, 5.2, 30, 3.6)
   for (let y = 374; y < 402; y += 5) m.drum(silver, 0, y, 0, 6, 1.4)
   for (let i = 0; i < 6; i++) m.drum(i % 2 ? 0xde5442 : silver, 0, 401 + i * 7, 0, 3 - i * 0.35, 7)
-  m.zone(0, 0, 32, 32, 346)
-  m.zone(0, 0, 17, 17, 371)
-  m.zone(0, 0, 8, 8, 443)
   return m
 }
 
@@ -292,7 +259,6 @@ function chrysler() {
     const y = 202 + i * 9,
       r = 20.5 - i * 2.6
     m.box(0x81a4ba, 0, y, 0, 2 * r - 1, 9, 2 * r - 1)
-    m.zone(0, 0, r * 2, r * 2, y + 14)
     for (let side = 0; side < 4; side++) {
       const dir = cos((side * PI) / 2),
         across = sin((side * PI) / 2)
@@ -313,7 +279,6 @@ function chrysler() {
   }
   m.drum(silver, 0, 265, 0, 5, 23, 1.6)
   m.drum(0xceebf4, 0, 288, 0, 1.6, 31, 0.15)
-  m.zone(0, 0, 6, 6, 319)
   return m
 }
 
@@ -331,7 +296,6 @@ function liberty() {
   const top = fort(6)
   m.wall(fort(1), top, 0xae8966)
   top.forEach((p, i) => m.face(0x93bb6e, p, top[(i + 1) % top.length], [0, 6, 0]))
-  m.zone(0, 0, 58, 58, 6)
   for (const [y, width, h] of [
     [6, 38, 4],
     [10, 33, 2],
@@ -353,7 +317,6 @@ function liberty() {
   m.box(cream, 0, 42, 0, 22, 1.6, 22)
   m.box(0xcbab80, 0, 43.6, 0, 18.5, 3, 18.5)
   m.box(cream, 0, 46.6, 0, 20, 1, 20)
-  m.zone(0, 0, 26, 26, 47.6)
 
   // Shift the pleats across the hips and gather them onto the left shoulder.
   let last: Section = []
@@ -418,8 +381,6 @@ function liberty() {
   m.drum(0xf8a626, -8, 87.9, 2.2, 1.1, 2.3, 1.72)
   m.rod(0xffdf43, [-8, 90.2, 2.2], [-9.3, 94, 2.2], 1.7, 0.05, 8)
   m.rod(0xffc536, [-7, 89, 2.2], [-6.6, 92.4, 2.2], 0.9, 0.04)
-  m.zone(0, 0, 14, 11, 83)
-  m.zone(-8, 2, 4, 4, 94)
   return m
 }
 
@@ -468,10 +429,8 @@ function bridge(halfSpan: number, towerHeight: number, steel: number, brooklyn =
   m.box(steel, 0, 35, 0, end * 2, 4, width)
   m.box(0x6e7880, 0, 39, 0, end * 2, 1, width)
   m.box(cream, 0, 40, 0, end * 2, 0.6, 1.35)
-  m.zone(0, 0, end * 2, width, 41)
   for (const s of [-1, 1]) {
     const x = s * halfSpan
-    m.zone(x, 0, 18, 48, towerHeight)
     m.box(steel, 0, 40, s * 19, end * 2, 1.4, 1)
     // The viaduct tapers down to the street over the approaches.
     m.box(0x9d8375, s * (end - 50), 0, 0, 15, 35, 35)
@@ -482,7 +441,6 @@ function bridge(halfSpan: number, towerHeight: number, steel: number, brooklyn =
       [s * u, h - 4, -19],
     ]
     m.wall(ramp(end, 40), ramp(end + 130, 2), 0x818484)
-    for (let i = 0; i < 6; i++) m.zone(s * (end + 11 + i * 22), 0, 22, width, 40 - i * 6.33)
     if (brooklyn) brooklynTower(m, x)
     else {
       m.box(0x97897f, x, 0, 0, 23, 8, 53)
@@ -515,7 +473,6 @@ function bridge(halfSpan: number, towerHeight: number, steel: number, brooklyn =
           b = cable(u + step)
         m.rod(steel, a, b, 1.12)
         m.rod(steel, [u, 40, z], a, 0.42, 0.42, 4)
-        m.zone(u + step / 2, z, step, 1, (a[1] + b[1]) / 2)
       }
     }
     if (brooklyn) {
@@ -531,7 +488,7 @@ function bridge(halfSpan: number, towerHeight: number, steel: number, brooklyn =
 }
 
 export function addLandmarks(scene: T.Scene) {
-  const colliders = [
+  return [
     empireState().build(scene, 'Empire State Building', 3, -2),
     chrysler().build(scene, 'Chrysler Building', 591, -732),
     freedomTower().build(scene, 'One World Trade Center', -118, 4568, 0.03),
@@ -540,9 +497,4 @@ export function addLandmarks(scene: T.Scene) {
     bridge(224, 105, 0x4878a4).build(scene, 'Manhattan Bridge', 1870, 4214, -0.664),
     bridge(244, 102, 0x914d57).build(scene, 'Williamsburg Bridge', 2889, 2832, 0.125),
   ]
-  return (x: number, z: number, r: number) => {
-    let height = 0
-    for (const check of colliders) height = Math.max(height, check(x, z, r))
-    return height
-  }
 }

@@ -12,49 +12,160 @@ import {
   smoothstep,
   texture,
   time,
+  uniform,
+  uv,
   vec2,
   vec3,
   vec4,
 } from 'three/tsl'
 import { paint, random } from './utils'
+import { daylight, keyframes, type Phase } from './daylight'
 
 const sunAngle = -0.145
 const sunX = Math.sin(sunAngle),
   sunZ = -Math.cos(sunAngle)
 
+const stops = [0, 0.5, 0.76, 0.844, 0.91, 0.985, 1]
+
+const palettes = {
+  night: {
+    sky: ['#04091d', '#070f31', '#122555', '#203975', '#3c538a', '#556097', '#6671a5'],
+    fog: '#3e5182',
+    cloudTop: '#6d87be',
+    cloudBase: '#243870',
+    halo: '#66bfff',
+    shallow: '#214877',
+    deep: '#071b3c',
+    glint: '#83beff',
+    elevation: 0.224,
+  },
+  predawn: {
+    sky: ['#172658', '#344898', '#785abb', '#db82ad', '#ffb693', '#f9d5c0', '#ffdcd8'],
+    fog: '#dba2b9',
+    cloudTop: '#ffb6c4',
+    cloudBase: '#8055a2',
+    halo: '#ffbcb7',
+    shallow: '#768bcf',
+    deep: '#234281',
+    glint: '#ffc1c5',
+    elevation: 0.08,
+  },
+  sunrise: {
+    sky: ['#3963c5', '#7da0ed', '#b3caff', '#ffb9c3', '#ffad81', '#ffe5ad', '#fff1ce'],
+    fog: '#ffd9bd',
+    cloudTop: '#fff1db',
+    cloudBase: '#fc8a9f',
+    halo: '#ffab82',
+    shallow: '#7ed3e7',
+    deep: '#196aa3',
+    glint: '#ff9973',
+    elevation: 0.165,
+  },
+  day: {
+    sky: ['#096bdc', '#198ce3', '#47bef7', '#71d4ff', '#a3e5ff', '#d3f2ff', '#daefff'],
+    fog: '#bdeaff',
+    cloudTop: '#ffffff',
+    cloudBase: '#b6dafa',
+    halo: '#e3faff',
+    shallow: '#51dded',
+    deep: '#0078b9',
+    glint: '#dbf8ff',
+    elevation: 0.294,
+  },
+  sunset: {
+    sky: ['#247fd3', '#4bb9f0', '#79d6fa', '#ffdfad', '#ffb578', '#ffe5ba', '#fff0da'],
+    fog: '#ffdfc0',
+    cloudTop: '#ffffee',
+    cloudBase: '#ffa082',
+    halo: '#ffe299',
+    shallow: '#5acedb',
+    deep: '#0074a5',
+    glint: '#ffc176',
+    elevation: 0.212,
+  },
+  dusk: {
+    sky: ['#171a4a', '#3b3f8e', '#5855af', '#a658a6', '#fe7a7b', '#ffb275', '#ffd89a'],
+    fog: '#d28999',
+    cloudTop: '#f698aa',
+    cloudBase: '#51417d',
+    halo: '#ff9b69',
+    shallow: '#6777bc',
+    deep: '#142e69',
+    glint: '#ff995a',
+    elevation: 0.073,
+  },
+} satisfies Record<
+  Phase,
+  {
+    sky: string[]
+    fog: string
+    cloudTop: string
+    cloudBase: string
+    halo: string
+    shallow: string
+    deep: string
+    glint: string
+    elevation: number
+  }
+>
+
+function currentSky(localTime: Date) {
+  const { index, blend, night } = daylight(localTime)
+  const a = palettes[keyframes[index].phase]
+  const b = palettes[keyframes[index + 1].phase]
+  return { index, blend, night, a, b }
+}
+
+// Match the loading screen to the horizon while the renderer starts.
+export function loadingSky() {
+  const { a, b, blend } = currentSky(new Date())
+  const tint = (from: string, to: string) => new T.Color(from).lerp(new T.Color(to), blend).getStyle()
+  return `linear-gradient(${tint(a.sky[2], b.sky[2])}, ${tint(a.fog, b.fog)} 52%, ${tint(a.shallow, b.shallow)} 65%, ${tint(a.deep, b.deep)})`
+}
+
+// The sky and water read the same clock. Only a few uniforms change during
+// flight. The panorama and gradient textures are generated just once.
+function lighting() {
+  return {
+    column: uniform(0),
+    night: uniform(0),
+    elevation: uniform(0),
+    cloudTop: uniform(new T.Color()),
+    cloudBase: uniform(new T.Color()),
+    halo: uniform(new T.Color()),
+    shallow: uniform(new T.Color()),
+    deep: uniform(new T.Color()),
+    glint: uniform(new T.Color()),
+  }
+}
+type Lighting = ReturnType<typeof lighting>
+
 function panorama() {
-  const rand = random(701)
-  return paint(4096, 1024, (c) => {
-    const sky = c.createLinearGradient(0, 0, 0, 960)
-    for (const [pos, col] of [
-      [0, '#247fd3'],
-      [0.5, '#4bb9f0'],
-      [0.76, '#79d6fa'],
-      [0.844, '#ffdfad'],
-      [0.91, '#ffb578'],
-      [0.985, '#ffe5ba'],
-      [1, '#fff0da'],
-    ] as const)
-      sky.addColorStop(pos, col)
-    c.fillStyle = sky
+  const rand = random(701),
+    stars = random(914)
+  const map = paint(4096, 1024, (c) => {
+    // Pack cloud coverage, cloud highlight and starlight in R, G and B.
+    c.fillStyle = '#000'
     c.fillRect(0, 0, 4096, 1024)
-    const x = 2048 + sunAngle * 652,
-      y = 930 - 138
-    const glow = c.createRadialGradient(x, y, 0, x, y, 329)
-    glow.addColorStop(0, '#fffad2')
-    glow.addColorStop(0.16, '#ffea9bd9')
-    glow.addColorStop(0.42, '#ffd89d7d')
-    glow.addColorStop(1, '#ffe7b600')
-    c.fillStyle = glow
-    c.fillRect(x - 340, y - 340, 680, 680)
-    c.save()
-    c.fillStyle = '#ffffe8'
-    c.shadowColor = '#fffdda'
-    c.shadowBlur = 18
-    c.beginPath()
-    c.arc(x, y, 36, 0, Math.PI * 2)
-    c.fill()
-    c.restore()
+    for (let i = 0; i < 2600; i++) {
+      const x = stars() * 4096,
+        y = 365 + stars() * 500
+      const r = 0.4 + stars() ** 3 * 1.25
+      c.globalAlpha = 0.24 + stars() * 0.76
+      c.fillStyle = '#0000ff'
+      c.beginPath()
+      c.arc(x, y, r, 0, Math.PI * 2)
+      if (r > 1.56) {
+        c.moveTo(x + 4, y)
+        for (let j = 1; j < 9; j++) {
+          const angle = (j * Math.PI) / 4,
+            radius = j % 2 ? 1 : 4
+          c.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius)
+        }
+      }
+      c.fill()
+    }
+    c.globalAlpha = 1
 
     // Draw scalloped, sunlit cumulus on the cylindrical horizon.
     function cloud(x: number, y: number, scale: number, alpha: number) {
@@ -75,15 +186,15 @@ function panorama() {
       }
       path.ellipse(0, -5, 111, 9, 0, 0, Math.PI * 2)
       const fill = c.createLinearGradient(0, -60, 0, 10)
-      fill.addColorStop(0, '#ffffee')
-      fill.addColorStop(0.49, '#fff2cf')
-      fill.addColorStop(0.87, '#ffd2b4')
-      fill.addColorStop(1, '#fcc6af')
+      fill.addColorStop(0, '#ffff00')
+      fill.addColorStop(0.49, '#ffd000')
+      fill.addColorStop(0.87, '#ff7400')
+      fill.addColorStop(1, '#ff4600')
       c.fillStyle = fill
       c.fill(path)
       c.clip(path)
       c.translate(6, 5)
-      c.fillStyle = '#ffab9559'
+      c.fillStyle = '#ff000059'
       c.fill(path)
       c.restore()
     }
@@ -101,15 +212,52 @@ function panorama() {
     for (let i = 0; i < 150; i++) {
       const sx = rand() * 4096,
         sy = 585 + rand() * 316
-      c.fillStyle = 'rgba(255,250,215,' + (0.13 + rand() * 0.24) + ')'
+      c.fillStyle = 'rgba(255,240,0,' + (0.13 + rand() * 0.24) + ')'
       c.beginPath()
       c.ellipse(sx, sy, rand() * 54 + 7, 0.4 + rand() * 2.3, -0.035, 0, Math.PI * 2)
       c.fill()
     }
   })
+  map.colorSpace = T.NoColorSpace
+  return map
 }
 
-function ocean(skyline: T.Texture) {
+function skyMaterial(light: Lighting) {
+  // One vertical strip per clock keyframe, linearly filtered between columns.
+  const atlas = paint(keyframes.length, 1024, (c) => {
+    keyframes.forEach(({ phase }, i) => {
+      const gradient = c.createLinearGradient(0, 0, 0, 960)
+      stops.forEach((s, j) => gradient.addColorStop(s, palettes[phase].sky[j]))
+      c.fillStyle = gradient
+      c.fillRect(i, 0, 1, 1024)
+    })
+  })
+  atlas.generateMipmaps = false
+  atlas.minFilter = T.LinearFilter
+  const gradient = texture(atlas, vec2(light.column, uv().y)).rgb
+  const mask = texture(panorama())
+  const delta = uv()
+    .mul(vec2(4096, 1024))
+    .sub(vec2(2048 + sunAngle * 652, light.elevation.mul(652).add(94)))
+  const distance = delta.length()
+  const halo = float(1)
+    .sub(distance.div(329))
+    .max(0)
+    .pow(2)
+    .mul(float(1).sub(light.night.mul(0.78)))
+  const glow = mix(gradient, light.halo, halo)
+  const disk = float(1).sub(smoothstep(34, 36, distance))
+  const shade = float(1).sub(smoothstep(31, 33, delta.sub(vec2(14, 10)).length()))
+  const lit = disk.mul(float(1).sub(shade.mul(light.night)))
+  const body = mix(color('#ffffe8'), color('#effaff'), light.night)
+  const backdrop = mix(glow, body, lit).add(mask.b.mul(light.night).mul(float(1).sub(disk)))
+  const clouds = light.cloudBase.mul(mask.r.sub(mask.g)).add(light.cloudTop.mul(mask.g))
+  const material = new T.MeshBasicNodeMaterial({ fog: false, depthWrite: false, side: T.BackSide })
+  material.colorNode = backdrop.mul(float(1).sub(mask.r)).add(clouds)
+  return material
+}
+
+function ocean(skyline: T.Texture, light: Lighting) {
   const randomFloat = random(37)
   const waves = paint(512, 512, (c) => {
     const pixels = c.createImageData(512, 512)
@@ -133,9 +281,9 @@ function ocean(skyline: T.Texture) {
   const normal = normalize(vec3(n.g.sub(0.5).mul(0.16), 1, ripple.mul(0.33)))
   const reflected = view.sub(normal.mul(dot(view, normal).mul(2)))
   const haze = smoothstep(0.04, 0.6, reflected.y)
-  const teal = mix(color('#5acedb'), color('#0074a5'), haze)
+  const teal = mix(light.shallow, light.deep, haze)
   const water = teal.mul(ripple.mul(0.52).add(0.96))
-  const sunDist = dot(reflected, normalize(vec3(sunX, 0.21, sunZ))).max(0)
+  const sunDist = dot(reflected, normalize(vec3(sunX, light.elevation, sunZ))).max(0)
   const shine = sunDist.pow(25).mul(0.36).add(sunDist.pow(320).mul(0.74))
   const sparkle = smoothstep(0.37, 0.45, ripple).mul(0.73).add(sunDist.pow(1600).mul(1.2))
   // Sample the reflected skyline with small wave displacements. The mask
@@ -144,36 +292,34 @@ function ocean(skyline: T.Texture) {
   const reflectedCity = texture(skyline, screenUV.add(wobble))
   const surface = mix(
     water,
-    reflectedCity.rgb.mul(vec3(0.32, 0.64, 0.78)),
+    reflectedCity.rgb.mul(vec3(0.32, 0.64, 0.78)).mul(float(1).sub(light.night.mul(0.9))),
     reflectedCity.a.mul(0.46).mul(float(1).sub(haze.mul(0.7))),
   )
-  material.colorNode = surface.add(vec3(1, 0.58, 0.19).mul(shine)).add(vec3(1, 0.94, 0.7).mul(sparkle))
+  const specular = light.glint
+    .mul(shine)
+    .add(mix(vec3(1, 0.94, 0.7), vec3(0.4, 0.76, 1), light.night).mul(sparkle))
+  material.colorNode = surface.add(specular.mul(float(1).sub(light.night.mul(0.68))))
   const mesh = new T.Mesh(new T.PlaneGeometry(53000, 53000), material)
   mesh.rotation.x = -Math.PI / 2
   return mesh
 }
 
 export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
-  scene.background = new T.Color('#247fd3')
-  scene.fog = new T.FogExp2('#ffdfc0', 0.000233)
-  const map = panorama()
+  const background = new T.Color()
+  const fog = new T.FogExp2(0, 0.000233)
+  scene.background = background
+  scene.fog = fog
+  const state = lighting()
   const cylinder = new T.CylinderGeometry(11500, 11500, (11500 * 1024) / 652, 160, 1, true)
   const uv = cylinder.getAttribute('uv')
   for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i))
-  const sky = new T.Mesh(
-    cylinder,
-    new T.MeshBasicMaterial({
-      map,
-      fog: false,
-      depthWrite: false,
-      side: T.BackSide,
-    }),
-  )
+  const sky = new T.Mesh(cylinder, skyMaterial(state))
   sky.renderOrder = -10
   sky.frustumCulled = false
   const light = new T.DirectionalLight('#fff2d4', 2.1)
   light.position.set(0.65, 0.97, -0.26)
-  scene.add(sky, ocean(reflectedCity), light, new T.HemisphereLight('#fff7f2', '#efb390', 1.44))
+  const fill = new T.HemisphereLight()
+  scene.add(sky, ocean(reflectedCity, state), light, fill)
   // A bright horizon and two softboxes give curved paint and glass moving highlights.
   const env = paint(512, 256, (c) => {
     const gradient = c.createLinearGradient(0, 0, 0, 256)
@@ -190,10 +336,34 @@ export function atmosphere(scene: T.Scene, reflectedCity: T.Texture) {
   })
   env.mapping = T.EquirectangularReflectionMapping
   scene.environment = env
-  scene.environmentIntensity = 0.52
+  const target = new T.Color()
+  let lastSecond = -1
+  function update(localTime: Date) {
+    const { index, blend, night, a, b } = currentSky(localTime)
+    state.column.value = (index + blend + 0.5) / keyframes.length
+    state.night.value = night
+    state.elevation.value = T.MathUtils.lerp(a.elevation, b.elevation, blend)
+    for (const key of ['cloudTop', 'cloudBase', 'halo', 'shallow', 'deep', 'glint'] as const)
+      state[key].value.set(a[key]).lerp(target.set(b[key]), blend)
+    background.set(a.sky[0]).lerp(target.set(b.sky[0]), blend)
+    fog.color.set(a.fog).lerp(target.set(b.fog), blend)
+    scene.environmentIntensity = 0.52 - night * 0.17
+    light.color.set('#fff2d4').lerp(target.set('#c9e4ff'), night)
+    light.intensity = 2.1 - night * 0.62
+    fill.color.set('#fff7f2').lerp(target.set('#abc6ff'), night)
+    fill.groundColor.set('#efb390').lerp(target.set('#c985b9'), night)
+    fill.intensity = 1.44 - night * 0.38
+  }
   return (camera: T.Camera) => {
+    // Read wall time, independent of the flight timer or a suspended tab.
+    const second = Math.floor(Date.now() / 1000)
+    if (second !== lastSecond) {
+      update(new Date(second * 1000))
+      lastSecond = second
+    }
     sky.position.copy(camera.position)
     sky.position.y += (11500 * (930 - 512)) / 652
+    return state.night.value
   }
 }
 

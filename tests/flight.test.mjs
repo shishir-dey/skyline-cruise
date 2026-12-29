@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { Flight } from '../src/flight.ts'
 
 const idle = { turn: 0, climb: 0, boost: false }
-const sea = () => 0
+const sea = ({ y }) => (y <= 2.3 ? 0 : null)
 
-function fly(flight, seconds, controls = idle, terrain = sea) {
+function fly(flight, seconds, controls = idle, contact = sea) {
   const input = { ...idle, ...controls }
-  for (let i = 0; i < seconds * 60; i++) flight.step(1 / 60, input, terrain)
+  for (let i = 0; i < seconds * 60; i++) flight.step(1 / 60, input, contact)
 }
 
 test('the plane cruises continuously and accelerates and decelerates smoothly', () => {
@@ -49,9 +49,9 @@ test('a sustained climb levels off at altitude and a dive gives a soft bounce', 
   assert.ok(f.y > 650 && f.y <= 690 && Math.abs(f.pitch) < 0.01)
   fly(f, 2, { climb: -1 })
   assert.ok(f.y < 650 && f.pitch < 0)
-  f.y = 4.1
+  f.y = 2.31
   fly(f, 1 / 60, { climb: -1 })
-  assert.ok(f.y >= 4 && f.pitch > 0 && f.recovery === 0)
+  assert.ok(f.y >= 3 && f.pitch > 0 && f.recovery === 0)
   fly(f, 0.25)
   assert.ok(f.y > 4)
 })
@@ -59,11 +59,11 @@ test('a sustained climb levels off at altitude and a dive gives a soft bounce', 
 test('hitting a tall building clears the roof, keeps moving and recovers within a second', () => {
   const f = new Flight()
   const { x, z } = f
-  const tower = () => 410
+  const tower = ({ y }) => (y <= 412.3 ? 410 : null)
   fly(f, 1 / 60, { climb: -1 }, tower)
-  assert.ok(f.y > tower() && f.recovery > 0)
+  assert.ok(f.y > 410 && f.recovery > 0)
   fly(f, 0.4, { climb: -1 }, tower)
-  assert.ok(f.y > tower() && f.pitch > 0)
+  assert.ok(f.y > 410 && f.pitch > 0)
   fly(f, 0.55, idle, tower)
   assert.equal(f.recovery, 0)
   assert.ok(Math.hypot(f.x - x, f.z - z) > 40)
@@ -107,6 +107,7 @@ test('hands-off flight crosses and recovers from many edges without snapping the
 
 test('all held control combinations stay airborne and moving across repeated obstacles', () => {
   const terrain = (x, z) => ((Math.floor(x / 55) + Math.floor(z / 65)) % 3 === 0 ? 240 : 0)
+  const contact = ({ x, y, z }) => (y <= terrain(x, z) + 2.3 ? terrain(x, z) : null)
   for (const turn of [-1, 0, 1])
     for (const climb of [-1, 0, 1])
       for (const boost of [false, true]) {
@@ -116,10 +117,10 @@ test('all held control combinations stay airborne and moving across repeated obs
         for (let i = 0; i < 30 * 60 * 10; i++) {
           const dt = i % 45 === 0 ? 0.08 : 1 / 30
           const { x, z } = f
-          f.step(dt, input, terrain)
+          f.step(dt, input, contact)
           const travel = Math.hypot(f.x - x, f.z - z)
           assert.ok(travel > 35 * dt && travel < 125 * dt)
-          assert.ok(f.y >= terrain(f.x, f.z) + 4 && f.y <= 690)
+          assert.ok(f.y > terrain(f.x, f.z) + 2.3 && f.y <= 690)
           away = outside(f) ? away + dt : 0
           assert.ok(away < 30, `failed to return with ${JSON.stringify(input)}`)
         }

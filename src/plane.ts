@@ -197,7 +197,7 @@ function propWash() {
   )
 }
 
-export function makePlane() {
+export function makePlane(livery: THREE.Texture = paint(), wash: THREE.Object3D = propWash()) {
   const model = new THREE.Group()
   const paintwork: THREE.BufferGeometry[] = [],
     trim: THREE.BufferGeometry[] = []
@@ -477,7 +477,7 @@ export function makePlane() {
   )
 
   for (const [parts, options] of [
-    [paintwork, { map: paint(), metalness: 0.11, roughness: 0.255 }],
+    [paintwork, { map: livery, metalness: 0.11, roughness: 0.255 }],
     [trim, { vertexColors: true, metalness: 0.1, roughness: 0.256 }],
     [metal, { vertexColors: true, metalness: 0.57, roughness: 0.252 }],
   ] as const) {
@@ -502,7 +502,7 @@ export function makePlane() {
     }),
   )
   prop.position.z = -3.637
-  prop.add(propWash())
+  prop.add(wash)
   model.add(prop)
   model.name = 'No. 7'
   return {
