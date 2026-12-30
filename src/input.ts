@@ -56,9 +56,11 @@ export function controls() {
   const pad = document.querySelector<HTMLElement>('#stick')!
   const stick = pad.firstElementChild as HTMLElement
   const boost = document.querySelector<HTMLButtonElement>('#boost')!
+  const swap = document.querySelector<HTMLButtonElement>('#swap-controls')!
+  const preference = 'skyline-cruise:joystick-side'
   let x = 0,
     y = 0,
-    boosting = false,
+    boostPointer = -1,
     pointer = -1
   const down = (a: string, b: string) => Number(keys.has(a) || keys.has(b))
   addEventListener('keydown', (e) => keys.add(e.code))
@@ -71,7 +73,29 @@ export function controls() {
   function clear() {
     reset()
     keys.clear()
-    boosting = false
+    boostPointer = -1
+  }
+  try {
+    swap.setAttribute('aria-pressed', String(localStorage.getItem(preference) === 'right'))
+  } catch {
+    // Storage may be blocked. The current flight can still switch sides.
+  }
+  function switchSides() {
+    reset()
+    boostPointer = -1
+    const right = swap.getAttribute('aria-pressed') !== 'true'
+    swap.setAttribute('aria-pressed', String(right))
+    try {
+      localStorage.setItem(preference, right ? 'right' : 'left')
+    } catch {
+      // Keep the choice for this session.
+    }
+  }
+  swap.onclick = switchSides
+  // A second finger can tap swap while the first is still steering. Browsers
+  // only synthesize a click for the primary touch.
+  swap.onpointerup = (e) => {
+    if (e.pointerType === 'touch' && !e.isPrimary) switchSides()
   }
   addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
@@ -92,18 +116,20 @@ export function controls() {
     move(e)
   }
   pad.onpointermove = move
-  pad.onlostpointercapture = reset
-  boost.onpointerdown = (e) => {
-    boost.setPointerCapture(e.pointerId)
-    boosting = true
+  pad.onlostpointercapture = (e) => {
+    if (pointer === e.pointerId) reset()
   }
-  boost.onlostpointercapture = () => {
-    boosting = false
+  boost.onpointerdown = (e) => {
+    if (boostPointer >= 0) return
+    boost.setPointerCapture((boostPointer = e.pointerId))
+  }
+  boost.onlostpointercapture = (e) => {
+    if (boostPointer === e.pointerId) boostPointer = -1
   }
   const read = (): Controls => ({
     turn: x || down('ArrowRight', 'KeyD') - down('ArrowLeft', 'KeyA'),
     climb: y || down('ArrowUp', 'KeyW') - down('ArrowDown', 'KeyS'),
-    boost: boosting || !!down('ShiftLeft', 'ShiftRight'),
+    boost: boostPointer >= 0 || !!down('ShiftLeft', 'ShiftRight'),
   })
   return { read, clear }
 }

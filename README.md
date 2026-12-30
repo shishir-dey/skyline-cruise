@@ -4,7 +4,9 @@
 
 Select the location name to open the destination gallery, or use the left and right arrows to preview each place. Press **Fly** to take off. The **home button** or **M** ends the flight and returns to the menu with the same location selected. Each flight starts with a fresh score.
 
-Use **A/D** or **←/→** to turn, **W/S** or **↑/↓** to climb and dive, and hold **Shift** to boost. On touchscreens, drag the left stick and hold the right button to boost. Rings are optional and earn 100 points each. The plane recovers after collisions and turns back at the edges.
+Use **A/D** or **←/→** to turn, **W/S** or **↑/↓** to climb and dive, and hold **Shift** to boost. Rings are optional and earn 100 points each. The plane recovers after collisions and turns back at the edges.
+
+On touchscreens, drag the joystick to steer and hold the yellow button to boost. Tap the **two arrows** between them to swap sides. The browser remembers your choice when local storage is available. On small screens, speed, score, local time and weather share one bar at the top.
 
 On desktop, press **F** or click the fullscreen icon to toggle fullscreen. **Esc** exits fullscreen first. In windowed flight, **Esc** returns to the menu.
 
