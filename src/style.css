@@ -220,14 +220,12 @@ body:not(.ready) #fly:disabled svg {
   font-size: clamp(14px, 1.18vw, 19px);
   backdrop-filter: blur(9px);
 }
-.keyboard,
-.mobile-tip {
+.keyboard {
   display: flex;
   align-items: center;
   gap: 0.25em;
   padding: 0.85em 1.55em;
 }
-.mobile-tip,
 .touch {
   display: none;
 }
@@ -447,14 +445,11 @@ body:not(.playing) #hud > :not(.game-tools) {
   paint-order: stroke fill;
 }
 @media (pointer: coarse), (hover: none) {
-  .keyboard {
+  .instructions {
     display: none;
   }
-  .mobile-tip,
   .touch {
     display: flex;
-  }
-  .touch {
     position: absolute;
     bottom: max(42px, env(safe-area-inset-bottom));
     left: max(7%, env(safe-area-inset-left));
@@ -849,10 +844,6 @@ body:not(.playing) #hud > :not(.game-tools) {
   .instructions b {
     margin-inline: 0.48em;
   }
-  .mobile-tip {
-    font-size: clamp(10px, 1.7vw, 13px);
-    padding: 0.85em 1em;
-  }
 }
 .loading #fly span {
   font-size: 0.68em;
@@ -1028,6 +1019,47 @@ body:not(.playing) #hud > :not(.game-tools) {
   }
   #aircraft-picker {
     left: 44%;
+  }
+}
+@media (pointer: coarse), (hover: none) {
+  /* Position Fly relative to the full menu, centered under the showroom plane. */
+  #brand {
+    position: static;
+    transform: none;
+    width: 52%;
+    height: 94%;
+    justify-content: center;
+  }
+  #fly {
+    position: absolute;
+    /* Keep the entire button tappable if a safe-area inset pushes it into the swipe area. */
+    z-index: 1;
+    left: 70.6%;
+    translate: -50% 0;
+    bottom: max(9%, calc(25px + env(safe-area-inset-bottom)));
+    margin: 0;
+    font-size: clamp(29px, 9dvh, 54px);
+    min-width: 5.1em;
+    height: 1.66em;
+  }
+  #aircraft-picker {
+    top: 24%;
+    bottom: 28%;
+  }
+  @media (orientation: portrait) {
+    #brand {
+      width: 100%;
+      height: 52%;
+    }
+    #fly {
+      left: 50%;
+      bottom: max(11%, calc(30px + env(safe-area-inset-bottom)));
+      font-size: clamp(34px, min(11vw, 6dvh), 56px);
+    }
+    #aircraft-picker {
+      top: 48%;
+      bottom: 22%;
+    }
   }
 }
 @media (max-width: 370px) {
