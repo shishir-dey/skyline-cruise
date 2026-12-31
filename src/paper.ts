@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
 
+export const paperScale = 0.75
+
 // Each half of the page can flex around the same fold from nose to keel.
 // Keeping the hinge at the mesh origin lets collisions follow the fold too.
 const nose = new T.Vector3(0, 0.29, -4.15)
@@ -68,7 +70,9 @@ export function makePaperPlane() {
   const paper = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, side: T.DoubleSide })
   const wings = [-1, 1].map((side) => {
     const wing = new T.Mesh(fold(side), paper)
-    wing.position.copy(nose)
+    // Collision tests use each wing's local transform, including its pivot.
+    wing.position.copy(nose).multiplyScalar(paperScale)
+    wing.scale.setScalar(paperScale)
     model.add(wing)
     return wing
   })

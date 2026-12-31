@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { makePlane } from './plane'
-import { makePaperPlane } from './paper'
+import { makePaperPlane, paperScale } from './paper'
 import { makeJet } from './jet'
 import { order, slot } from './carousel'
 import type { Aircraft } from './flight'
@@ -67,11 +67,11 @@ export function showroom(scene: T.Scene) {
       model.visible = fade > 0
       if (!model.visible) continue
       const view = framing[type]
-      const paper = type === 'paper'
+      const foldOffset = type === 'paper' ? paperScale : 0
       const size = span * (1 - (portrait ? 0.53 : 0.59) * side)
       const range = view.width / (size * vf * aspect)
-      const x = (portrait ? 0 : 0.206) + (portrait ? 0.318 : 0.177) * distance + (paper ? 0.126 * size : 0)
-      const y = (portrait ? -0.122 : 0.025) + (portrait ? 0.128 : 0.187) * side + (paper ? 0.02 : 0)
+      const x = (portrait ? 0 : 0.206) + (portrait ? 0.318 : 0.177) * distance + 0.126 * size * foldOffset
+      const y = (portrait ? -0.122 : 0.025) + (portrait ? 0.128 : 0.187) * side + 0.02 * foldOffset
       const wave = time + index * 0.8
       model.position
         .set(x * range * vf * aspect, y * range * vf, -range)

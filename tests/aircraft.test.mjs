@@ -74,7 +74,7 @@ test('swapping aircraft updates wing clearance and leaves jet exhaust harmless',
   const paper = makePaperPlane()
   const jet = makeJet()
   const span = ({ model }) => new T.Box3().setFromObject(model, true).getSize(new T.Vector3()).x
-  assert.ok(span(paper) < span(toy))
+  assert.ok(Math.abs(span(paper) - span(toy) / 2) < 0.05)
   assert.ok(span(toy) < span(jet) && span(jet) < 1.25 * span(toy))
 
   const world = new CollisionWorld(toy.model)
@@ -90,6 +90,8 @@ test('swapping aircraft updates wing clearance and leaves jet exhaust harmless',
     assert.notEqual(world.contact(pose(gap)), null)
     assert.equal(world.contact(pose(gap + 1.2)), null)
   }
+  world.setPlane(paper.model)
+  assert.equal(world.contact(pose(3.03)), null)
   world.setPlane(jet.model)
   jet.update(dt, 1, 1)
   world.add(new T.PlaneGeometry(30, 30).translate(10, 100, 7))
