@@ -802,41 +802,14 @@ body:not(.playing) #hud > :not(.game-tools) {
   width: max(42px, 2.34em);
   height: max(42px, 2.34em);
 }
-.aircraft-caption {
+/* Announce the selected plane to screen readers without covering the scenery. */
+#aircraft-name {
   position: absolute;
-  left: 50%;
-  bottom: 0;
-  transform: translate(-50%, 50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.34em;
-  padding: 0.42em 1.28em;
-  min-width: 8em;
-  border-radius: 2em;
-  background: #0b2a4ae6;
-  color: var(--cream);
-  box-shadow: 0 2px 0 #ffffff60;
-  font-weight: 1000;
-  line-height: 1.08;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-}
-.aircraft-dots {
-  display: flex;
-  gap: 0.32em;
-}
-.aircraft-dots i {
-  width: 0.29em;
-  height: 0.29em;
-  border-radius: 1em;
-  background: #ffffff78;
-  transition:
-    width 0.2s,
-    background 0.2s;
-}
-.aircraft-dots i.active {
-  width: 0.92em;
-  background: var(--gold);
 }
 @media (max-aspect-ratio: 1/1) {
   #aircraft-picker {

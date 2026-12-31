@@ -18,25 +18,18 @@ export function aircraftCarousel(select: (type: Aircraft) => void) {
   const name = document.querySelector<HTMLElement>('#aircraft-name')!
   const prev = document.querySelector<HTMLButtonElement>('#aircraft-prev')!
   const next = document.querySelector<HTMLButtonElement>('#aircraft-next')!
-  const dots = picker.querySelectorAll('.aircraft-dots i')
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   let index = 0
   let offset = 0
   let drag: { id: number; x: number; y: number; start: number; width: number } | undefined
 
-  function refresh() {
-    const spec = aircraft[order[index]]
-    name.textContent = spec.name
-    name.title = `${Math.round(spec.topSpeed * 2.237)} mph boost · ${spec.ceiling} m ceiling`
-    dots.forEach((dot, i) => dot.classList.toggle('active', i === index))
-  }
   function move(step: number) {
     if (prev.disabled || !step) return
     drag = undefined
     index = (index + step + order.length) % order.length
     offset -= step
     select(order[index])
-    refresh()
+    name.textContent = aircraft[order[index]].name
   }
   prev.onclick = () => move(-1)
   next.onclick = () => move(1)
@@ -60,7 +53,6 @@ export function aircraftCarousel(select: (type: Aircraft) => void) {
   picker.onlostpointercapture = (e) => {
     if (drag?.id === e.pointerId) drag = undefined
   }
-  refresh()
   return {
     get type() {
       return order[index]
