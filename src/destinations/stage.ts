@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import { city, facades } from '../city'
 import { addBoats } from '../boats'
 import { CollisionWorld } from '../collision'
-import { Flight } from '../flight'
+import { Flight, type Aircraft } from '../flight'
 import { rings } from '../rings'
 import type { Place } from './catalogue'
 import { paint } from '../utils'
@@ -50,11 +50,10 @@ function groundShade(shadows: number[]) {
   })
 }
 
-function landscape(place: Place, scene: T.Scene, reflection: T.Scene, plane: T.Group) {
+function landscape(place: Place, scene: T.Scene, reflection: T.Scene, world: CollisionWorld) {
   const b = new Builder(place.seed!)
   place.build!(b)
   const { land, solid, walls, lights, water, shadows } = b.finish()
-  const world = new CollisionWorld(plane)
   const matte = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
   const lit = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
   const glass = walls.index?.count ? facades() : undefined
@@ -85,30 +84,33 @@ function landscape(place: Place, scene: T.Scene, reflection: T.Scene, plane: T.G
   return {
     water,
     illuminate,
-    contact: world.contact,
-    terrain: world.terrain,
     update: (_x: number, _z: number) => {},
     retire: () => glass?.dispose(),
   }
 }
 
-export async function createStage(place: Place, plane: T.Group, ping: () => void) {
+export async function createStage(place: Place, type: Aircraft, plane: T.Group, ping: () => void) {
   const scene = new T.Scene()
   const reflection = new T.Scene()
-  const game = new Flight(!!place.build)
+  const game = new Flight(!!place.build, type)
+  const world = new CollisionWorld(plane)
   const scenery = place.build
-    ? landscape(place, scene, reflection, plane)
-    : await city(scene, reflection, game, plane)
+    ? landscape(place, scene, reflection, world)
+    : await city(scene, reflection, game, world)
   if (!place.build) addBoats(scene)
   const water: Water | undefined = 'water' in scenery ? scenery.water : undefined
   const hoops = new T.Group()
   scene.add(hoops)
-  const gates = rings(hoops, game, scenery.terrain, ping, place)
+  const gates = rings(hoops, game, world.terrain, ping, place)
   const startPosition = new T.Vector3(game.x, game.y, game.z)
-  function reset() {
-    Object.assign(game, new Flight(!!place.build))
+  function reset(next = game.aircraft) {
+    Object.assign(game, new Flight(!!place.build, next))
     gates.reset()
     hoops.visible = false
+  }
+  function setPlane(next: Aircraft, model: T.Group) {
+    world.setPlane(model)
+    reset(next)
   }
   function dispose() {
     scenery.retire()
@@ -128,10 +130,11 @@ export async function createStage(place: Place, plane: T.Group, ping: () => void
     gates,
     hoops,
     startPosition,
+    setPlane,
     reset,
     dispose,
     illuminate: scenery.illuminate,
-    contact: scenery.contact,
+    contact: world.contact,
     update: scenery.update,
   }
 }

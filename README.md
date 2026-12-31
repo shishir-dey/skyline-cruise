@@ -2,13 +2,23 @@
 
 [Play Skyline Cruise](https://shishir-dey.github.io/skyline-cruise/)
 
-Select the location name to open the destination gallery, or use the left and right arrows to preview each place. Press **Fly** to take off. The **home button** or **M** ends the flight and returns to the menu with the same location selected. Each flight starts with a fresh score.
+Select the location name to open the destination gallery, or use the left and right arrows to preview each place. Choose an aircraft below the preview and press **Fly**. The **home button** or **M** ends the flight and returns to the menu with the same aircraft and location selected. Each flight starts with a fresh score.
 
 Use **A/D** or **←/→** to turn, **W/S** or **↑/↓** to climb and dive, and hold **Shift** to boost. Rings are optional and earn 100 points each. The plane recovers after collisions and turns back at the edges.
 
 On touchscreens, drag the joystick to steer and hold the yellow button to boost. Tap the **two arrows** between them to swap sides. The browser remembers your choice when local storage is available. On small screens, speed, score, local time and weather share one bar at the top.
 
 On desktop, press **F** or click the fullscreen icon to toggle fullscreen. **Esc** exits fullscreen first. In windowed flight, **Esc** returns to the menu.
+
+## Aircraft
+
+| Menu key | Aircraft | Cruise | Boost | Ceiling |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Toy Plane | 130 mph | 239 mph | 690 m |
+| 2 | Paper Plane | 72 mph | 112 mph | 260 m |
+| 3 | Fighter Jet | 206 mph | 412 mph | 900 m |
+
+The original red toy is the default. The smaller paper plane glides quietly with shallow banks and a tight turning circle. Its rings sit lower where possible. A collision can carry it above its ceiling to clear a rooftop, then it glides back down. The slightly wider jet banks more steeply, climbs faster and lights both afterburners during boost. All three are for free flight.
 
 ## Destinations
 

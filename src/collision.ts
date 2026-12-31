@@ -6,7 +6,7 @@ import type { Pose } from './flight.ts'
 // model space, so its trees only need building once, even while banking.
 export class CollisionWorld {
   private surfaces = new Map<T.BufferGeometry, MeshBVH>()
-  private parts: { mesh: T.Mesh; tree: MeshBVH; inverse: T.Matrix4 }[]
+  private parts: { mesh: T.Mesh; tree: MeshBVH; inverse: T.Matrix4 }[] = []
   private rotation = new T.Euler(0, 0, 0, 'YXZ')
   private pose = new T.Matrix4()
   private bounds = new T.Box3()
@@ -15,8 +15,12 @@ export class CollisionWorld {
   private ceiling = new T.Box3()
 
   constructor(plane: T.Group) {
-    // The direct meshes include the blades, wheels, canopy and wing tips.
-    // The propeller's transparent motion-blur quad is not a physical part.
+    this.setPlane(plane)
+  }
+
+  setPlane(plane: T.Group) {
+    // Only the direct meshes are physical. Prop wash and jet exhaust are
+    // nested effects. Swapping aircraft leaves loaded scenery intact.
     this.parts = plane.children
       .filter((part): part is T.Mesh => part instanceof T.Mesh)
       .map((mesh) => ({

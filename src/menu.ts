@@ -1,6 +1,12 @@
 import { places, type Place } from './destinations/catalogue'
+import { aircraft, type Aircraft } from './flight'
 
-export function setupMenu(select: (place: Place) => Promise<void>, start: () => void, exit: () => void) {
+export function setupMenu(
+  select: (place: Place) => Promise<void>,
+  selectAircraft: (type: Aircraft) => void,
+  start: () => void,
+  exit: () => void,
+) {
   const fly = document.querySelector<HTMLButtonElement>('#fly')!
   const back = document.querySelector<HTMLButtonElement>('#menu')!
   const intro = document.querySelector<HTMLElement>('#intro')!
@@ -12,6 +18,8 @@ export function setupMenu(select: (place: Place) => Promise<void>, start: () => 
   const label = open.querySelector('span')!
   const message = document.querySelector<HTMLElement>('#load-error')!
   const canvas = document.querySelector<HTMLCanvasElement>('#world')!
+  const planes = Array.from(document.querySelectorAll<HTMLButtonElement>('#aircraft-picker button'))
+  let type: Aircraft = 'toy'
   let current = 0,
     loading = false,
     playing = false
@@ -37,15 +45,28 @@ export function setupMenu(select: (place: Place) => Promise<void>, start: () => 
     return card
   }
   const cards = places.map((_, i) => choice(i))
+  planes.forEach((button, i) => {
+    const id = button.dataset.plane as Aircraft
+    const spec = aircraft[id]
+    button.title = `${spec.name} · ${Math.round(spec.topSpeed * 2.237)} mph boost · ${spec.ceiling} m ceiling`
+    button.setAttribute('aria-keyshortcuts', String(i + 1))
+    button.onclick = () => {
+      if (playing || loading || type === id) return
+      selectAircraft(id)
+      type = id
+      refresh()
+    }
+  })
   function refresh() {
     const place = places[current]
     label.textContent = place.title
     open.setAttribute('aria-label', 'Choose destination, ' + place.title + ', ' + place.detail)
     open.title = place.detail + ' — Choose destination'
-    canvas.setAttribute('aria-label', 'A red racing plane flies over ' + place.title)
+    canvas.setAttribute('aria-label', aircraft[type].name + ' flying over ' + place.title)
     document.querySelector<HTMLAnchorElement>('#credit')!.hidden = !!place.build
     cards.forEach((card, i) => card.setAttribute('aria-pressed', String(i === current)))
-    for (const button of [prev, next, open, fly]) button.disabled = loading || playing
+    for (const button of planes) button.setAttribute('aria-pressed', String(button.dataset.plane === type))
+    for (const button of [prev, next, open, fly, ...planes]) button.disabled = loading || playing
     back.hidden = !playing
     intro.inert = playing
     fly.querySelector('span')!.textContent = loading ? 'Loading' : 'Fly'
@@ -102,6 +123,9 @@ export function setupMenu(select: (place: Place) => Promise<void>, start: () => 
     if (e.altKey || e.metaKey || e.ctrlKey || e.repeat || dialog.open || loading) return
     if (playing) {
       if (e.code === 'KeyM' || (e.key === 'Escape' && !document.fullscreenElement)) back.click()
+    } else if (['1', '2', '3'].includes(e.key)) {
+      planes[Number(e.key) - 1].click()
+      fly.focus({ preventScroll: true })
     } else if (e.code === 'ArrowLeft') prev.click()
     else if (e.code === 'ArrowRight') next.click()
     else if (e.code === 'Enter' && document.activeElement === document.body) fly.click()

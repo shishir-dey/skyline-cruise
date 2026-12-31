@@ -5,6 +5,9 @@ import { places } from './destinations/catalogue'
 import { createStage } from './destinations/stage'
 import * as T from 'three/webgpu'
 import { makePlane } from './plane'
+import { makePaperPlane } from './paper'
+import { makeJet } from './jet'
+import { aircraft } from './flight'
 import { atmosphere, lens, loadingSky } from './atmosphere'
 import { controls, fullscreen, sound } from './input'
 import { weatherFeed, type Weather } from './weather'
@@ -17,6 +20,21 @@ const notice = document.querySelector<HTMLElement>('#notice')!
 const localClock = document.querySelector<HTMLTimeElement>('#local-time')!
 const locationName = document.querySelector<HTMLElement>('#time-place')!
 const mix = T.MathUtils.lerp
+
+// Frame each silhouette without scaling its geometry or collision surfaces.
+const framing = {
+  toy: {
+    width: 10,
+    pitch: 0.238,
+    bank: -0.405,
+    angle: 1.256,
+    portraitAngle: 1.02,
+    distance: 27,
+    rise: 0.266,
+  },
+  paper: { width: 9.6, pitch: 0.28, bank: -0.62, angle: 0.93, portraitAngle: 0.93, distance: 24, rise: 0.36 },
+  jet: { width: 12.65, pitch: 0.2, bank: -0.46, angle: 1.86, portraitAngle: 1.61, distance: 29, rise: 0.33 },
+}
 
 function weatherDisplay() {
   const link = document.querySelector<HTMLAnchorElement>('#weather')!
@@ -65,11 +83,12 @@ async function start() {
   const showWeather = weatherDisplay()
   let previousWeather: Weather | undefined | null
   let previousNight: boolean | undefined
-  const plane = makePlane()
+  const fleet = { toy: makePlane(), paper: makePaperPlane(), jet: makeJet() }
+  let plane = fleet.toy
   scene.add(plane.model)
   const { read, clear } = controls()
   const fx = sound()
-  let stage = await createStage(places[0], plane.model, fx.ping)
+  let stage = await createStage(places[0], 'toy', plane.model, fx.ping)
   let lastSecond = -1
   function attach() {
     locationName.textContent = stage.place.title
@@ -104,6 +123,7 @@ async function start() {
   let then = performance.now()
   function frame() {
     const { game, gates, contact, update, illuminate, reflection, startPosition, place } = stage
+    const view = framing[game.aircraft]
     const now = performance.now(),
       dt = Math.min(0.08, (now - then) * 0.001)
     then = now
@@ -124,13 +144,21 @@ async function start() {
     if (playing) {
       elapsed += dt
       const input = read()
-      const steps = Math.ceil(dt * 120)
+      // Keep collision samples less than a metre apart at jet boost speed.
+      const steps = Math.ceil(dt * (game.aircraft === 'jet' ? 210 : 120))
       for (let i = 0; i < steps; i++) {
         plane.update(dt / steps, time, game.boost)
         game.step(dt / steps, input, contact)
       }
       speed.textContent = Math.round(game.speed * 2.237).toString()
-      notice.textContent = game.returning ? 'Turning back' : game.recovery > 0 ? 'Back in the air!' : ''
+      const atLimit = game.aircraft === 'paper' && input.climb > 0 && game.y >= aircraft.paper.ceiling - 1
+      notice.textContent = game.returning
+        ? 'Turning back'
+        : game.recovery > 0
+          ? 'Back in the air!'
+          : atLimit
+            ? `Paper plane ceiling · ${aircraft.paper.ceiling} m`
+            : ''
       gates.update(elapsed)
       fx.update(game.boost, game.pitch, time)
     }
@@ -145,29 +173,38 @@ async function start() {
     camera.fov = mix(initialFov, flightFov, t)
     camera.updateProjectionMatrix()
     const vf = 2 * Math.tan(T.MathUtils.degToRad(initialFov / 2))
-    const range = 10 / ((portrait ? Math.min(0.78, 0.44 / aspect) : 0.398) * vf * aspect)
+    const span = portrait ? Math.min(0.78, 0.335 / aspect) : Math.min(0.398, 0.74 / aspect)
+    const range = view.width / (span * vf * aspect)
     const aim = portrait ? -0.145 : -0.038
-    const offsetX = portrait ? 0 : 0.206
-    showroom.set(offsetX * range * vf * aspect, (portrait ? -0.124 : 0.005) * range * vf, -range)
+    // The dart's swept wings carry most of its visual weight behind the pivot.
+    const paper = game.aircraft === 'paper'
+    const offsetX = (portrait ? 0 : 0.206) + (paper ? 0.065 : 0)
+    const offsetY = (portrait ? -0.085 : 0.065) + (paper ? 0.023 : 0)
+    showroom.set(offsetX * range * vf * aspect, offsetY * range * vf, -range)
     showroom.applyEuler(orbit.set(aim, -heading, 0)).add(startPosition)
     destination.set(x, y, z)
     plane.model.position.copy(showroom).lerp(destination, t)
     plane.model.position.y += 0.118 * sway * (1 - t)
     plane.model.rotation.set(
-      mix(0.238 + 0.021 * sway, pitch, t),
-      -mix(heading + (portrait ? 1.02 : 1.256), yaw, t),
-      mix(-0.405 + 0.046 * Math.cos(time * 1.27), roll, t),
+      mix(view.pitch + 0.021 * sway, pitch, t),
+      -mix(heading + (portrait ? view.portraitAngle : view.angle), yaw, t),
+      mix(view.bank + 0.046 * Math.cos(time * 1.27), roll, t),
       'YXZ',
     )
     if (!playing) plane.update(dt, time, boost)
-    const distance = 27 * Math.max(1, 0.74 / aspect)
+    const distance = view.distance * Math.max(1, 0.74 / aspect)
     const cameraTilt = cameraPitch * 0.84
     camera.position
-      .set(0, distance * 0.266, distance)
+      .set(0, distance * view.rise, distance)
       .applyEuler(orbit.set(cameraTilt, -cameraYaw, 0))
       .add(destination)
     camera.position.lerp(startPosition, 1 - t)
-    camera.rotation.set(mix(aim, cameraTilt - 0.11, t), -mix(heading, cameraYaw, t), roll * 0.1 * t, 'YXZ')
+    camera.rotation.set(
+      mix(aim, cameraTilt - (view.rise - 0.156), t),
+      -mix(heading, cameraYaw, t),
+      roll * 0.1 * t,
+      'YXZ',
+    )
     // On pull-up, keep the camera above the ground and the tail in frame.
     if (t === 1 && camera.position.y < 5) {
       camera.position.y = 5
@@ -205,7 +242,7 @@ async function start() {
   await renderer.setAnimationLoop(frame)
   setupMenu(
     async (place) => {
-      const next = await createStage(place, plane.model, fx.ping)
+      const next = await createStage(place, stage.game.aircraft, plane.model, fx.ping)
       stage.dispose()
       stage = next
       attach()
@@ -214,13 +251,21 @@ async function start() {
       resize()
       frame()
     },
+    (type) => {
+      const next = fleet[type]
+      stage.setPlane(type, next.model)
+      plane.model.removeFromParent()
+      plane = next
+      scene.add(plane.model)
+      frame()
+    },
     () => {
       clear()
       elapsed = 0
       then = performance.now()
       playing = true
       stage.hoops.visible = true
-      fx.start()
+      fx.start(stage.game.aircraft)
     },
     () => {
       playing = false

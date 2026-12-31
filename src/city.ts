@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { mix, texture, uniform, uv, vec3, vertexColor } from 'three/tsl'
-import { CollisionWorld } from './collision'
+import type { CollisionWorld } from './collision'
 import { buildingGeometry, towers } from './buildings'
 import { addLandmarks } from './landmarks'
 import { ground, softShade } from './ground'
@@ -79,12 +79,11 @@ export async function city(
   scene: T.Scene,
   reflection: T.Scene,
   start: { x: number; z: number },
-  plane: T.Group,
+  world: CollisionWorld,
 ) {
   const indexPromise: Promise<Index> = fetchMap('index.json').then((r) => r.json())
   const skyline = fetchMap('skyline.bin').then((r) => r.arrayBuffer())
   const land = ground(scene)
-  const world = new CollisionWorld(plane)
   const landmarks = addLandmarks(scene)
   for (const { geometry } of landmarks) world.add(geometry)
   let retired = false
@@ -191,7 +190,5 @@ export async function city(
       retired = true
       dispose()
     },
-    terrain: world.terrain,
-    contact: world.contact,
   }
 }

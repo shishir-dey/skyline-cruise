@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import type { Place } from './destinations/catalogue'
-import type { Flight, Terrain } from './flight'
+import { aircraft, type Flight, type Terrain } from './flight'
 import { paint } from './utils'
 
 const opening = [280, 525, 778, 1050]
@@ -116,10 +116,16 @@ function tourRoutes(place: Place): Point[][] {
 export function rings(scene: T.Group, flight: Flight, terrain: Terrain, ping: () => void, place: Place) {
   const score = document.querySelector('#score')!
   const reward = document.querySelector<HTMLElement>('#reward')!
-  const course: { p: T.Vector3; yaw: number; cooldown: number; last: number }[] = []
-  function add(p: T.Vector3, yaw: number) {
-    p.y = Math.max(p.y, terrain(p.x, p.z, 36) + 45)
-    course.push({ p, yaw, cooldown: 0, last: Infinity })
+  const course: {
+    p: T.Vector3
+    yaw: number
+    altitude: number
+    clearance: number
+    cooldown: number
+    last: number
+  }[] = []
+  function add(p: T.Vector3, yaw: number, clearance = terrain(p.x, p.z, 36) + 45) {
+    course.push({ p, yaw, altitude: p.y, clearance, cooldown: 0, last: Infinity })
   }
   for (const d of opening)
     add(
@@ -128,7 +134,7 @@ export function rings(scene: T.Group, flight: Flight, terrain: Terrain, ping: ()
     )
   // At these surveyed openings a query for the highest surface would
   // put the ring on top of the arch. Keep it centered in the passage.
-  if (place.arch) course.push({ p: new T.Vector3(...place.arch), yaw: 0, cooldown: 0, last: Infinity })
+  if (place.arch) add(new T.Vector3(...place.arch), 0, 0)
   for (const route of place.build ? tourRoutes(place) : routes) {
     const path = new T.CatmullRomCurve3(route.map((p) => new T.Vector3(...p)))
     const n = Math.round(path.getLength() / 365)
@@ -174,7 +180,10 @@ export function rings(scene: T.Group, flight: Flight, terrain: Terrain, ping: ()
   let total = 0,
     flash = -2
   function reset() {
+    const ceiling = aircraft[flight.aircraft].ceiling
     for (const gate of course) {
+      // Lower high routes for the glider, keeping each hoop clear of roofs.
+      gate.p.y = Math.max(gate.clearance, Math.min(gate.altitude, ceiling - 8))
       gate.cooldown = 0
       gate.last = Infinity
     }
@@ -186,8 +195,10 @@ export function rings(scene: T.Group, flight: Flight, terrain: Terrain, ping: ()
   }
   function update(time: number) {
     let count = 0
+    const ceiling = aircraft[flight.aircraft].ceiling
     for (const gate of course) {
       const { p, yaw } = gate
+      if (p.y > ceiling) continue
       const x = flight.x - p.x,
         y = flight.y - p.y,
         z = flight.z - p.z

@@ -1,4 +1,4 @@
-import type { Controls } from './flight'
+import type { Aircraft, Controls } from './flight'
 
 export function fullscreen() {
   const button = document.querySelector<HTMLButtonElement>('#fullscreen')!
@@ -138,7 +138,8 @@ export function controls() {
 export function sound() {
   const button = document.querySelector('#sound')!
   let enabled = true
-  let ctx: AudioContext, motor: OscillatorNode, volume: GainNode
+  let ctx: AudioContext, motor: OscillatorNode, volume: GainNode, breeze: BiquadFilterNode
+  let type: Aircraft
   function mute() {
     if (!ctx || ctx.state === 'closed') return
     volume.gain.setTargetAtTime(enabled && !document.hidden ? 0.06 : 0, ctx.currentTime, 0.08)
@@ -151,24 +152,33 @@ export function sound() {
   })
   document.addEventListener('visibilitychange', mute)
   return {
-    start() {
+    start(aircraft: Aircraft) {
       if (!window.AudioContext) return
+      type = aircraft
       ctx = new AudioContext()
       volume = ctx.createGain()
       volume.gain.value = 0
       volume.connect(ctx.destination)
-      const filter = ctx.createBiquadFilter()
-      filter.frequency.value = 175
-      filter.connect(volume)
-      motor = ctx.createOscillator()
-      motor.type = 'sawtooth'
-      motor.connect(filter)
-      motor.start()
+      if (type !== 'paper') {
+        motor = ctx.createOscillator()
+        if (type === 'jet') {
+          const turbine = ctx.createGain()
+          turbine.gain.value = 0.13
+          motor.frequency.value = 146
+          motor.connect(turbine).connect(volume)
+        } else {
+          const filter = ctx.createBiquadFilter()
+          filter.frequency.value = 175
+          motor.type = 'sawtooth'
+          motor.connect(filter).connect(volume)
+        }
+        motor.start()
+      }
       const wind = ctx.createBufferSource()
       wind.buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
       const samples = wind.buffer.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-      const breeze = ctx.createBiquadFilter()
+      breeze = ctx.createBiquadFilter()
       breeze.frequency.value = 920
       wind.connect(breeze).connect(volume)
       wind.loop = true
@@ -179,7 +189,12 @@ export function sound() {
       if (ctx && ctx.state !== 'closed') void ctx.close()
     },
     update(boost: number, pitch: number, time: number) {
-      if (ctx) motor.frequency.value = 64 + boost * 31 - pitch * 8 + Math.sin(time * 12) * 1.1
+      if (!ctx) return
+      if (type === 'toy') motor.frequency.value = 64 + boost * 31 - pitch * 8 + Math.sin(time * 12) * 1.1
+      else if (type === 'jet') {
+        motor.frequency.value = 146 + boost * 108 - pitch * 12
+        breeze.frequency.value = 1200 + boost * 1800
+      } else breeze.frequency.value = 590 + boost * 520 + Math.sin(time * 4) * 80
     },
     ping() {
       if (!ctx) return

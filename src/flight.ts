@@ -4,6 +4,44 @@ export type Terrain = (x: number, z: number, radius: number) => number
 export type Pose = { x: number; y: number; z: number; pitch: number; yaw: number; roll: number }
 export type Contact = (pose: Pose) => number | null
 
+// Speeds are in metres per second, altitude is in metres, angles in radians.
+export const aircraft = {
+  toy: {
+    name: 'Toy Plane',
+    cruise: 58,
+    topSpeed: 107,
+    ceiling: 690,
+    acceleration: 3.5,
+    turn: 1.03,
+    bank: 0.96,
+    pitch: 0.62,
+    response: 1,
+  },
+  paper: {
+    name: 'Paper Plane',
+    cruise: 32,
+    topSpeed: 50,
+    ceiling: 260,
+    acceleration: 2.4,
+    turn: 1.15,
+    bank: 0.72,
+    pitch: 0.43,
+    response: 0.8,
+  },
+  jet: {
+    name: 'Fighter Jet',
+    cruise: 92,
+    topSpeed: 184,
+    ceiling: 900,
+    acceleration: 3.9,
+    turn: 1.34,
+    bank: 1.18,
+    pitch: 0.8,
+    response: 1.32,
+  },
+}
+export type Aircraft = keyof typeof aircraft
+
 export const ease = (value: number, goal: number, rate: number, dt: number) =>
   value + (goal - value) * (1 - Math.exp(-rate * dt))
 const clamp = (v: number, lo = -1, hi = 1) => Math.min(hi, Math.max(lo, v))
@@ -18,7 +56,8 @@ export class Flight {
   cameraYaw = this.yaw
   cameraPitch = 0
   boost = 0
-  speed = 58
+  aircraft: Aircraft
+  speed: number
   recovery = 0
   returning = false
   private steering = 0
@@ -29,7 +68,9 @@ export class Flight {
   private north = -15450
   private south = 8750
 
-  constructor(tour = false) {
+  constructor(tour = false, type: Aircraft = 'toy') {
+    this.aircraft = type
+    this.speed = aircraft[type].cruise
     if (tour) {
       this.x = 0
       this.y = 150
@@ -41,8 +82,9 @@ export class Flight {
   }
 
   step(dt: number, input: Controls, contact: Contact) {
-    this.boost = ease(this.boost, +input.boost, 3.5, dt)
-    this.speed = 58 + 49 * this.boost
+    const spec = aircraft[this.aircraft]
+    this.boost = ease(this.boost, +input.boost, spec.acceleration, dt)
+    this.speed = spec.cruise + (spec.topSpeed - spec.cruise) * this.boost
     this.recovery = Math.max(0, this.recovery - dt)
     // Steer toward the interior until clear of the edge, even with the stick held out.
     const dx = this.x - clamp(this.x, -3600, 3600)
@@ -58,12 +100,19 @@ export class Flight {
     const inward = clamp(Math.atan2(Math.sin(diff), Math.cos(diff)) * 1.65)
     const weight = clamp(Math.max(edge / 105, this.returnTime / 2), 0, 1)
     const turn = input.turn * (1 - weight) + weight * inward
-    this.steering = ease(this.steering, turn, 6.8, dt)
-    this.yaw += this.steering * (1.03 - this.boost * 0.17) * dt
-    this.roll = ease(this.roll, -this.steering * 0.96, 6.6, dt)
-    this.pitch = ease(this.pitch, input.climb * 0.62, 5.6, dt)
+    this.steering = ease(this.steering, turn, 6.8 * spec.response, dt)
+    this.yaw += this.steering * (spec.turn - this.boost * 0.17) * dt
+    this.roll = ease(this.roll, -this.steering * spec.bank, 6.6 * spec.response, dt)
     this.lift = ease(this.lift, 0, 2.3, dt)
-    this.pitch = Math.min(this.pitch, clamp((690 - this.y) / 70, 0, 1))
+    // A recovery can lift the glider over a tower taller than its ceiling.
+    // Ease it down once clear, without forcing it through the rooftop.
+    const paper = this.aircraft === 'paper'
+    const headroom = (spec.ceiling - this.y) / (paper ? 48 : 70)
+    const climb = input.climb * spec.pitch
+    const above = paper && headroom < 0
+    const target = above ? Math.min(climb, Math.max(-0.32, headroom)) : climb
+    this.pitch = ease(this.pitch, target, 5.6 * spec.response, dt)
+    if (!above) this.pitch = Math.min(this.pitch, Math.max(0, headroom))
     const advance = this.speed * Math.cos(this.pitch) * dt
     this.x += Math.sin(this.yaw) * advance
     this.z -= Math.cos(this.yaw) * advance
