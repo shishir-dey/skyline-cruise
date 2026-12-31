@@ -2,7 +2,7 @@
 
 [Play Skyline Cruise](https://shishir-dey.github.io/skyline-cruise/)
 
-Select the location name to open the destination gallery, or use the left and right arrows to preview each place. Choose an aircraft below the preview and press **Fly**. The **home button** or **M** ends the flight and returns to the menu with the same aircraft and location selected. Each flight starts with a fresh score.
+Select the location name to open the destination gallery, or use the arrows beside it to preview each place. Swipe or drag across the aircraft, tap the arrows beside it, or press **A/D** to cycle through the three planes. Press **Fly** to launch the plane in the center. The **home button** or **M** ends the flight and returns to the menu with the same aircraft and location selected. Each flight starts with a fresh score.
 
 Use **A/D** or **←/→** to turn, **W/S** or **↑/↓** to climb and dive, and hold **Shift** to boost. Rings are optional and earn 100 points each. The plane recovers after collisions and turns back at the edges.
 

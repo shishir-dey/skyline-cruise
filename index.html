@@ -89,49 +89,16 @@
           </svg>
         </button>
       </div>
-      <div id="aircraft-picker" role="group" aria-label="Choose aircraft">
-        <button data-plane="toy" aria-pressed="true" disabled>
-          <svg viewBox="0 0 36 36" aria-hidden="true">
-            <g transform="rotate(35 18 18)" stroke="#102e50" stroke-linejoin="round" stroke-width="1.4">
-              <path
-                fill="#ff473a"
-                d="M3 12l12-2h6l12 2q2 1 1 6l-13 1-1 8 5 2v3H11v-3l5-2-1-8-13-1q-1-5 1-6Z"
-              />
-              <path stroke="#fff6de" stroke-width="2.4" d="M7 12v6m22-6v6" />
-              <path fill="#f22b27" d="M18 2q-6 3-4 14l3 17h2l3-17Q24 5 18 2Z" />
-              <path stroke="#102e50" d="M11 5h14" />
-              <ellipse fill="#66cfea" cx="18" cy="13" rx="2.4" ry="4" />
-            </g>
-          </svg>
-          Toy Plane
+      <div id="aircraft-picker" role="group" aria-label="Choose aircraft" aria-roledescription="carousel">
+        <button id="aircraft-prev" aria-label="Previous aircraft" aria-keyshortcuts="A" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 8 12l7.5 7" /></svg>
         </button>
-        <button data-plane="paper" aria-pressed="false" disabled>
-          <svg
-            viewBox="0 0 36 36"
-            aria-hidden="true"
-            stroke="#15446a"
-            stroke-linejoin="round"
-            stroke-width="1.35"
-          >
-            <path fill="#a1defc" d="M2 16 34 3 13 33 11 21Z" />
-            <path fill="#fffdf0" d="M2 16 34 3 11 21Zm13 7L34 3 25 32Z" />
-            <path fill="#4b9cd8" d="M13 33 15 23 19 26Z" />
-          </svg>
-          Paper Plane
-        </button>
-        <button data-plane="jet" aria-pressed="false" disabled>
-          <svg viewBox="0 0 36 36" aria-hidden="true">
-            <g transform="rotate(35 18 18)" stroke="#102e50" stroke-width="1.25" stroke-linejoin="round">
-              <path
-                fill="#449aff"
-                d="M18 1q-2 2-3 9L2 22v3l11-2v3l-5 5v2l8-2h4l8 2v-2l-5-5v-3l11 2v-3L21 10q-1-7-3-9Z"
-              />
-              <path fill="#fff8e0" d="m3 22 11-10-3 9-8 3Zm30 0L22 12l3 9 8 3Z" />
-              <path fill="#ffbf27" d="M12 28V16l4 7v6Zm12 0V16l-4 7v6Z" />
-              <path fill="#12385f" d="M18 8q-3 6 0 9 3-3 0-9Z" />
-            </g>
-          </svg>
-          Fighter Jet
+        <div class="aircraft-caption">
+          <span id="aircraft-name" aria-live="polite" aria-atomic="true">Toy Plane</span>
+          <span class="aircraft-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <button id="aircraft-next" aria-label="Next aircraft" aria-keyshortcuts="D" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 16 12l-7.5 7" /></svg>
         </button>
       </div>
       <div class="instructions">

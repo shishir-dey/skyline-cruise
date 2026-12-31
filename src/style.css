@@ -716,6 +716,7 @@ body:not(.playing) #hud > :not(.game-tools) {
   margin-top: 1.28em;
 }
 #location-picker button,
+#aircraft-picker button,
 #close-chooser {
   display: flex;
   align-items: center;
@@ -735,6 +736,7 @@ body:not(.playing) #hud > :not(.game-tools) {
     background 0.14s;
 }
 #location-picker .carat,
+#aircraft-picker svg,
 #location-picker button > svg:not(.pin),
 #close-chooser svg {
   width: 58%;
@@ -767,10 +769,12 @@ body:not(.playing) #hud > :not(.game-tools) {
   white-space: nowrap;
 }
 #location-picker button:hover,
+#aircraft-picker button:hover,
 #close-chooser:hover {
   transform: translateY(-0.1em);
 }
 #location-picker button:active,
+#aircraft-picker button:active,
 #close-chooser:active {
   transform: translateY(0.08em);
 }
@@ -779,59 +783,68 @@ body:not(.playing) #hud > :not(.game-tools) {
 }
 #aircraft-picker {
   position: absolute;
-  top: 78%;
-  left: 70.6%;
-  transform: translate(-50%, -50%);
-  pointer-events: auto;
+  top: 17%;
+  bottom: 22%;
+  left: 43%;
+  right: max(2%, env(safe-area-inset-right));
   display: flex;
   align-items: center;
-  width: max-content;
-  padding: 0.22em;
-  border: 2px solid var(--cream);
-  border-radius: 3em;
-  color: var(--cream);
-  background: #102e50f5;
-  box-shadow:
-    0 0.18em 0 var(--ink),
-    0 0.44em 0.8em #09294b44;
-  font-size: clamp(12px, min(1.18vw, 2.25vh), 19px);
-  font-weight: 1000;
+  justify-content: space-between;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  font-size: clamp(16px, min(1.65vw, 3vh), 25px);
+}
+#aircraft-picker:active {
+  cursor: grabbing;
 }
 #aircraft-picker button {
+  width: max(42px, 2.34em);
+  height: max(42px, 2.34em);
+}
+.aircraft-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.38em;
-  min-height: 2.72em;
-  padding: 0 0.93em;
+  gap: 0.34em;
+  padding: 0.42em 1.28em;
+  min-width: 8em;
   border-radius: 2em;
-  border: none;
-  background: transparent;
-  font: inherit;
+  background: #0b2a4ae6;
+  color: var(--cream);
+  box-shadow: 0 2px 0 #ffffff60;
+  font-weight: 1000;
+  line-height: 1.08;
   white-space: nowrap;
-  transition: background 0.15s;
 }
-#aircraft-picker button:hover {
-  background: #ffffff1a;
+.aircraft-dots {
+  display: flex;
+  gap: 0.32em;
 }
-#aircraft-picker button[aria-pressed='true'] {
-  background: linear-gradient(#ffe578, #ffca35);
-  color: var(--ink);
-  box-shadow: inset 0 -0.14em #ef9822;
+.aircraft-dots i {
+  width: 0.29em;
+  height: 0.29em;
+  border-radius: 1em;
+  background: #ffffff78;
+  transition:
+    width 0.2s,
+    background 0.2s;
 }
-#aircraft-picker svg {
-  width: 1.7em;
-  height: 1.7em;
+.aircraft-dots i.active {
+  width: 0.92em;
+  background: var(--gold);
 }
 @media (max-aspect-ratio: 1/1) {
   #aircraft-picker {
-    top: 81%;
-    left: 50%;
-    font-size: clamp(10px, 3.32vw, 18px);
-  }
-  #aircraft-picker button {
-    min-height: max(38px, 2.8em);
-    padding: 0 0.68em;
+    top: 46%;
+    bottom: 19%;
+    left: 3%;
+    right: 3%;
+    font-size: clamp(15px, 3.9vw, 20px);
   }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 740px) {
@@ -842,12 +855,13 @@ body:not(.playing) #hud > :not(.game-tools) {
 }
 @media (max-height: 540px) and (orientation: landscape) {
   #aircraft-picker {
-    top: 81%;
-    font-size: clamp(10px, 1.61vw, 13px);
+    top: 17%;
+    bottom: 19%;
+    font-size: clamp(13px, 1.72vw, 16px);
   }
   #aircraft-picker button {
-    padding: 0 0.6em;
-    min-height: 34px;
+    width: 38px;
+    height: 38px;
   }
   .instructions {
     top: 81%;
@@ -1030,6 +1044,17 @@ body:not(.playing) #hud > :not(.game-tools) {
   #fly {
     margin-top: 0.55em;
     font-size: max(0.39em, 20px);
+  }
+}
+@media (orientation: landscape) and (max-width: 800px) {
+  #brand {
+    left: 24%;
+  }
+  #location-picker {
+    font-size: min(2.25vw, 16px);
+  }
+  #aircraft-picker {
+    left: 44%;
   }
 }
 @media (max-width: 370px) {

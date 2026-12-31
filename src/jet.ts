@@ -1,12 +1,12 @@
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-const blue = 0x124dcc,
-  midnight = 0x0b2869,
+const steel = 0x899299,
+  slate = 0x3b434c,
   gold = 0xffac0b,
   ivory = 0xfff7d9
-const graphite = 0x172137,
-  silver = 0xb4c7d6
+const graphite = 0x22272b,
+  silver = 0xc6cbce
 const V = T.Vector3
 const { sin, cos, PI } = Math
 
@@ -68,12 +68,12 @@ export function makeJet() {
   panels.push(
     loft<Body>(
       [
-        [-6.55, 0.004, 0.004, -0.13, midnight],
+        [-6.55, 0.004, 0.004, -0.13, slate],
         [-6.47, 0.115, 0.11, -0.13, ivory],
         [-6.19, 0.235, 0.23, -0.11, ivory],
         [-5.65, 0.43, 0.39, -0.07, ivory],
         [-5.13, 0.582, 0.52, -0.03, gold],
-        [-4.94, 0.632, 0.56, -0.01, midnight],
+        [-4.94, 0.632, 0.56, -0.01, slate],
         [-4.82, 0.66, 0.586, 0],
         [-4.18, 0.79, 0.68, 0.02],
         [-3.09, 0.94, 0.797, 0.055],
@@ -90,7 +90,7 @@ export function makeJet() {
       ([z, , , , color], j) => {
         const arc = Math.min(j, 31 - j)
         if (arc === 0 && z >= -1.12) return ivory
-        return color ?? (arc >= 11 ? ivory : arc === 8 ? gold : arc === 7 ? ivory : blue)
+        return color ?? (arc >= 11 ? ivory : arc === 8 ? gold : arc === 7 ? ivory : steel)
       },
     ),
   )
@@ -98,9 +98,9 @@ export function makeJet() {
   // Smoked bubble with an arched frame, sloping down toward the nose.
   const canopy = new T.SphereGeometry(1, 44, 22, 0, 2 * PI, 0, PI / 2)
   const glass = canopy.attributes.position
-  const blues: number[] = []
-  const low = new T.Color(0x041632),
-    high = new T.Color(0x53dcff)
+  const glassColors: number[] = []
+  const low = new T.Color(0x0b1a22),
+    high = new T.Color(0x9dc8d3)
   const hood = (x: number, y: number, z: number) =>
     new V(0.75 * x, 0.777 + 0.97 * y + 0.115 * z, -2.09 + 1.92 * z)
   for (let i = 0; i < glass.count; i++) {
@@ -108,10 +108,10 @@ export function makeJet() {
     const p = hood(glass.getX(i), y, glass.getZ(i))
     glass.setXYZ(i, p.x, p.y, p.z)
     const c = low.clone().lerp(high, 0.62 * y ** 4)
-    blues.push(c.r, c.g, c.b)
+    glassColors.push(c.r, c.g, c.b)
   }
   canopy.computeVertexNormals()
-  canopy.setAttribute('color', new T.Float32BufferAttribute(blues, 3))
+  canopy.setAttribute('color', new T.Float32BufferAttribute(glassColors, 3))
   model.add(
     new T.Mesh(canopy, new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.42, roughness: 0.105 })),
   )
@@ -130,7 +130,7 @@ export function makeJet() {
         [
           [-1.7, 0.01, 0.01, 1.29, graphite],
           [-1.89, 0.44, 0.45, 1.29, 0x050e22],
-          [-2.29, 0.515, 0.55, 1.29, midnight],
+          [-2.29, 0.515, 0.55, 1.29, slate],
           [-2.32, 0.576, 0.62, 1.29, ivory],
           [-2.29, 0.625, 0.667, 1.29, gold],
           [-2.11, 0.675, 0.711, 1.29],
@@ -153,7 +153,7 @@ export function makeJet() {
           )
         },
         ([, , , , color], j) =>
-          color ?? (j === 5 ? gold : j === 6 || j === 7 ? ivory : j >= 11 && j <= 20 ? midnight : blue),
+          color ?? (j === 5 ? gold : j === 6 || j === 7 ? ivory : j >= 11 && j <= 20 ? slate : steel),
         s < 0,
       ),
     )
@@ -170,7 +170,7 @@ export function makeJet() {
           },
           ([, , , , color], j) => {
             const chord = Math.min(j, 31 - j)
-            return color ?? (chord < 3 ? ivory : chord === 3 ? gold : chord >= 13 ? midnight : blue)
+            return color ?? (chord < 3 ? ivory : chord === 3 ? gold : chord >= 13 ? slate : steel)
           },
           s > 0,
         ),
@@ -180,11 +180,11 @@ export function makeJet() {
       [1.77, -1.86, 2.756, 0.296],
       [3.85, 0.08, 2.98, 0.196],
       [4.77, 0.92, 3.09, 0.154, ivory],
-      [5.06, 1.18, 3.12, 0.137, blue],
+      [5.06, 1.18, 3.12, 0.137, steel],
       [5.22, 1.33, 3.14, 0.122, gold],
       [5.84, 1.89, 3.22, 0.094],
-      [6.4, 2.39, 3.24, 0.073, midnight],
-      [6.5, 2.52, 3.16, 0.046, midnight],
+      [6.4, 2.39, 3.24, 0.073, slate],
+      [6.5, 2.52, 3.16, 0.046, slate],
       [6.53, 2.58, 3.09, 0.001],
     ])
     detail(
@@ -214,7 +214,7 @@ export function makeJet() {
         ],
         ([y, front, back, h], a) =>
           new V(s * (1.073 + y * 0.37) + h * sin(a), y, front + (back - front) * (1 - cos(a)) * 0.5),
-        ([, , , , color], j) => color ?? (Math.min(j, 31 - j) > 11 ? midnight : blue),
+        ([, , , , color], j) => color ?? (Math.min(j, 31 - j) > 11 ? slate : steel),
       ),
     )
 
@@ -243,8 +243,8 @@ export function makeJet() {
         [
           [4.68, 0.776, graphite],
           [4.81, 0.772, silver],
-          [4.9, 0.773, midnight],
-          [4.96, 0.77, 0x435273],
+          [4.9, 0.773, slate],
+          [4.96, 0.77, 0x505761],
           [5.51, 0.683, silver],
           [5.54, 0.641, graphite],
           [5.48, 0.594, graphite],
@@ -252,7 +252,7 @@ export function makeJet() {
           [5.21, 0.01],
         ],
         nozzle,
-        ([, , color], j) => (color === 0x435273 && j % 2 === 0 ? graphite : color),
+        ([, , color], j) => (color === 0x505761 && j % 2 === 0 ? graphite : color),
       ),
     )
     engines.push(

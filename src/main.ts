@@ -4,9 +4,7 @@ import { daylight, localTime } from './daylight'
 import { places } from './destinations/catalogue'
 import { createStage } from './destinations/stage'
 import * as T from 'three/webgpu'
-import { makePlane } from './plane'
-import { makePaperPlane } from './paper'
-import { makeJet } from './jet'
+import { showroom, framing } from './showroom'
 import { aircraft } from './flight'
 import { atmosphere, lens, loadingSky } from './atmosphere'
 import { controls, fullscreen, sound } from './input'
@@ -20,21 +18,6 @@ const notice = document.querySelector<HTMLElement>('#notice')!
 const localClock = document.querySelector<HTMLTimeElement>('#local-time')!
 const locationName = document.querySelector<HTMLElement>('#time-place')!
 const mix = T.MathUtils.lerp
-
-// Frame each silhouette without scaling its geometry or collision surfaces.
-const framing = {
-  toy: {
-    width: 10,
-    pitch: 0.238,
-    bank: -0.405,
-    angle: 1.256,
-    portraitAngle: 1.02,
-    distance: 27,
-    rise: 0.266,
-  },
-  paper: { width: 9.6, pitch: 0.28, bank: -0.62, angle: 0.93, portraitAngle: 0.93, distance: 24, rise: 0.36 },
-  jet: { width: 12.65, pitch: 0.2, bank: -0.46, angle: 1.86, portraitAngle: 1.61, distance: 29, rise: 0.33 },
-}
 
 function weatherDisplay() {
   const link = document.querySelector<HTMLAnchorElement>('#weather')!
@@ -83,9 +66,8 @@ async function start() {
   const showWeather = weatherDisplay()
   let previousWeather: Weather | undefined | null
   let previousNight: boolean | undefined
-  const fleet = { toy: makePlane(), paper: makePaperPlane(), jet: makeJet() }
-  let plane = fleet.toy
-  scene.add(plane.model)
+  const fleet = showroom(scene)
+  let plane = fleet.get('toy')
   const { read, clear } = controls()
   const fx = sound()
   let stage = await createStage(places[0], 'toy', plane.model, fx.ping)
@@ -119,7 +101,8 @@ async function start() {
     playing = false
   const orbit = new T.Euler(0, 0, 0, 'YXZ')
   const destination = new T.Vector3()
-  const showroom = new T.Vector3()
+  const launchPosition = new T.Vector3()
+  const launchRotation = new T.Euler(0, 0, 0, 'YXZ')
   let then = performance.now()
   function frame() {
     const { game, gates, contact, update, illuminate, reflection, startPosition, place } = stage
@@ -165,7 +148,6 @@ async function start() {
     const { x, y, z, yaw, pitch, roll, cameraYaw, cameraPitch, boost } = game
     update(x, z)
     const t = T.MathUtils.smootherstep(elapsed, 0, 1.26)
-    const sway = Math.sin(time * 1.4)
     const aspect = camera.aspect
     const heading = place.build ? (place.heading ?? 0) : portrait ? -0.414 : -0.565
     const initialFov = portrait ? 62 : Math.min(58, Math.max(26, 77 / aspect))
@@ -173,25 +155,19 @@ async function start() {
     camera.fov = mix(initialFov, flightFov, t)
     camera.updateProjectionMatrix()
     const vf = 2 * Math.tan(T.MathUtils.degToRad(initialFov / 2))
-    const span = portrait ? Math.min(0.78, 0.335 / aspect) : Math.min(0.398, 0.74 / aspect)
-    const range = view.width / (span * vf * aspect)
     const aim = portrait ? -0.145 : -0.038
-    // The dart's swept wings carry most of its visual weight behind the pivot.
-    const paper = game.aircraft === 'paper'
-    const offsetX = (portrait ? 0 : 0.206) + (paper ? 0.065 : 0)
-    const offsetY = (portrait ? -0.085 : 0.065) + (paper ? 0.023 : 0)
-    showroom.set(offsetX * range * vf * aspect, offsetY * range * vf, -range)
-    showroom.applyEuler(orbit.set(aim, -heading, 0)).add(startPosition)
     destination.set(x, y, z)
-    plane.model.position.copy(showroom).lerp(destination, t)
-    plane.model.position.y += 0.118 * sway * (1 - t)
-    plane.model.rotation.set(
-      mix(view.pitch + 0.021 * sway, pitch, t),
-      -mix(heading + (portrait ? view.portraitAngle : view.angle), yaw, t),
-      mix(view.bank + 0.046 * Math.cos(time * 1.27), roll, t),
-      'YXZ',
-    )
-    if (!playing) plane.update(dt, time, boost)
+    if (!playing) {
+      fleet.display(carousel.position(dt), time, dt, aspect, vf, heading, aim, startPosition)
+    } else {
+      plane.model.position.copy(launchPosition).lerp(destination, t)
+      plane.model.rotation.set(
+        mix(launchRotation.x, pitch, t),
+        mix(launchRotation.y, -yaw, t),
+        mix(launchRotation.z, roll, t),
+        'YXZ',
+      )
+    }
     const distance = view.distance * Math.max(1, 0.74 / aspect)
     const cameraTilt = cameraPitch * 0.84
     camera.position
@@ -238,9 +214,7 @@ async function start() {
     renderer.setRenderTarget(null)
     pipeline.render()
   }
-  frame()
-  await renderer.setAnimationLoop(frame)
-  setupMenu(
+  const carousel = setupMenu(
     async (place) => {
       const next = await createStage(place, stage.game.aircraft, plane.model, fx.ping)
       stage.dispose()
@@ -252,14 +226,13 @@ async function start() {
       frame()
     },
     (type) => {
-      const next = fleet[type]
-      stage.setPlane(type, next.model)
-      plane.model.removeFromParent()
-      plane = next
-      scene.add(plane.model)
-      frame()
+      plane = fleet.get(type)
+      stage.setPlane(type, plane.model)
     },
     () => {
+      fleet.takeOff(stage.game.aircraft)
+      launchPosition.copy(plane.model.position)
+      launchRotation.copy(plane.model.rotation)
       clear()
       elapsed = 0
       then = performance.now()
@@ -276,6 +249,8 @@ async function start() {
       notice.textContent = ''
     },
   )
+  frame()
+  await renderer.setAnimationLoop(frame)
 }
 start().catch((error) => {
   console.error(error)
